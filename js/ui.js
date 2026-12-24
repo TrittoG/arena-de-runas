@@ -163,6 +163,48 @@
   // ---------- Combate ----------
   let state, plan, pending, busy, view, logText, infoText, acting, logEntries, token = 0;
 
+  // En celular el combate cambia: se elige un héroe y sus poderes se ven grandes, con su texto.
+  const mq = window.matchMedia('(max-width: 760px)');
+  const isMobile = () => mq.matches;
+  let activeHero = 0;
+  const usable = (i) => { const h = state.teams[me].heroes[i]; return !!h && h.alive && !h.status.stun && !h.charging; };
+  function resetActive() { const i = [0, 1, 2].find(usable); activeHero = i === undefined ? 0 : i; }
+  // Pasa al siguiente héroe que todavía no tiene jugada.
+  function advance() {
+    const n = state.teams[me].heroes.length;
+    for (let k = 1; k <= n; k++) { const i = (activeHero + k) % n; if (usable(i) && !plan[i]) { activeHero = i; return; } }
+  }
+  function whyNot(h, d, k, mana) {
+    if (!h.alive) return 'Caído';
+    if (h.status.stun) return 'Aturdido';
+    if (h.charging) return 'Cargando';
+    if (k > 0 && h.status.silence > 0) return 'Silenciado';
+    if (h.cds[k] > 0) return `Espera ${h.cds[k]} turno${h.cds[k] > 1 ? 's' : ''}`;
+    if (d.skills[k].target === 'fallen' && state.teams[me].heroes.every((x) => x.alive)) return 'Nadie caído';
+    if (d.skills[k].cost > mana) return 'Falta maná';
+    return '';
+  }
+  function movePanelHtml() {
+    const h = state.teams[me].heroes[activeHero];
+    if (!h) return '';
+    const d = E.def(h), a = plan[activeHero];
+    const mana = state.teams[me].mana - (plannedCost() - (a ? d.skills[a.skill].cost : 0));
+    const aim = pending && pending.hero === activeHero ? d.skills[pending.skill].target : null;
+    return `<section class="movepanel ${frozen() ? 'frozen' : ''}">
+      <h4>Poderes de ${esc(d.name)}</h4>
+      ${aim ? `<p class="aim">👆 Tocá ${aim === 'enemy' ? 'a un enemigo' : aim === 'fallen' ? 'a un aliado caído' : 'a un aliado'}</p>` : ''}
+      ${d.skills.map((sk, k) => {
+        const ok = !frozen() && E.canUse(state, me, activeHero, k, mana);
+        const sel = (a && a.skill === k) || (pending && pending.hero === activeHero && pending.skill === k);
+        const why = ok || sel ? '' : whyNot(h, d, k, mana);
+        return `<button class="mv ${sk.ulti ? 'ulti' : ''} ${sel ? 'sel' : ''} ${ok || sel ? '' : 'off'}" data-h="${activeHero}" data-s="${k}">
+          <span class="move-ico">${icon(sk)}</span>
+          <span><b>${esc(sk.name)}</b> <i class="pill">${sk.cost} maná</i>${sk.charge ? ' <i class="pill red">se carga</i>' : ''}${why ? ` <i class="pill grey">${why}</i>` : ''}<small>${esc(sk.desc)}</small></span>
+        </button>`;
+      }).join('')}
+    </section>`;
+  }
+
   function startBattle() {
     me = 0;
     state = E.newGame(picks, shuffled(D.HEROES.map((h) => h.id)).slice(0, 3));
@@ -173,6 +215,7 @@
   function beginBattle() {
     plan = {}; pending = null; busy = false; acting = null; token++;
     if (net) { net.plans = [null, null]; net.waiting = false; net.theirLocked = false; net.myPicks = null; net.theirPicks = null; }
+    resetActive();
     view = { teams: state.teams, rune: state.rune, turn: state.turn };
     logText = state.intro[0].text;
     logEntries = [];
@@ -242,6 +285,11 @@
       }).join('')}</div>
       <div class="choice ${a ? '' : 'none'}">${!h.alive ? 'Fuera de combate' : h.status.stun ? '💫 Aturdido: pierde el turno' : h.charging ? '⏳ Suelta ' + esc(d.skills[h.charging.skill].name) + ' este turno' : a ? '▶ ' + esc(d.skills[a.skill].name) + (a.target ? ' → ' + esc(targetName(d.skills[a.skill], a.target.idx)) : '') : h.status.silence ? '🤐 Silenciado: solo el primer poder' : 'Sin acción'}</div>`;
     }
+    if (t === me && isMobile()) {
+      // En celular la carta va sin botones: los poderes están en el panel de abajo.
+      extra = extra.slice(extra.indexOf('<div class="choice'));
+      if (i === activeHero && !frozen()) cls += ' active';
+    }
     return `<div class="card ${t !== me ? 'foe' : 'mine'} ${cls}" id="card-${t}-${i}" data-t="${t}" data-i="${i}">
       <div class="card-head">${portrait(h.id)}
         <div><h4>${esc(d.name)}</h4>
@@ -281,6 +329,7 @@
       <div class="row">${foe.heroes.map((h, i) => cardHtml(h, 1 - me, i)).join('')}</div>
       <div class="announce" id="log">${esc(loc(logText))}</div>
       <div class="row">${mine.heroes.map((h, i) => cardHtml(h, me, i)).join('')}</div>
+      ${isMobile() && !over ? movePanelHtml() : ''}
       <div class="side-label"><span>Tu equipo</span>${manaHtml(mine.mana, busy ? 0 : plannedCost())}</div>
       <div class="actions">
         <div class="info" id="info">${infoText}</div>
@@ -307,10 +356,24 @@
       b.onmouseenter = () => { document.getElementById('info').innerHTML = `${icon(s)} <b>${esc(s.name)}</b> (${s.cost} de maná${s.cd ? ', espera ' + s.cd : ''}) — ${esc(s.desc)}`; };
       b.onclick = () => clickSkill(i, k);
     });
+    if (isMobile()) {
+      app.querySelectorAll('.mv').forEach((b) => (b.onclick = () => { if (!b.classList.contains('off')) clickSkill(+b.dataset.h, +b.dataset.s); }));
+      app.querySelectorAll('.card.mine:not(.targetable)').forEach((c) => (c.onclick = () => {
+        if (frozen()) return;
+        activeHero = +c.dataset.i; pending = null;
+        renderBattle();
+      }));
+      // Si hay que elegir un enemigo, sube la pantalla hasta ellos.
+      if (pending && E.def(state.teams[me].heroes[pending.hero]).skills[pending.skill].target === 'enemy') {
+        const top = app.querySelector('.side-label');
+        if (top && top.getBoundingClientRect().top < 0) top.scrollIntoView({ block: 'start' });
+      }
+    }
     app.querySelectorAll('.card.targetable').forEach((c) => (c.onclick = (ev) => {
       if (ev.target.closest('.skill')) return;
       plan[pending.hero] = { hero: pending.hero, skill: pending.skill, target: { idx: +c.dataset.i } };
       pending = null;
+      advance();
       infoText = 'Listo. Elegí otro poder o resolvé el turno.';
       renderBattle();
     }));
@@ -338,6 +401,7 @@
     } else {
       pending = null;
       plan[i] = { hero: i, skill: k, target: null };
+      advance();
       infoText = `${icon(s)} <b>${esc(s.name)}</b> — ${esc(s.desc)}`;
     }
     renderBattle();
@@ -394,6 +458,7 @@
       if (my !== token) return; // salió del combate en el medio
     }
     busy = false; acting = null;
+    resetActive();
     view = { teams: state.teams, rune: state.rune, turn: state.turn };
     infoText = 'Tocá un poder de tus héroes y, si hace falta, elegí a quién va.';
     renderBattle();
@@ -551,6 +616,8 @@
       document.getElementById('code').onkeydown = (ev) => { if (ev.key === 'Enter') go(); };
     }
   }
+
+  mq.addEventListener('change', () => { if (screen === 'battle') renderBattle(); });
 
   D.load().then(() => {
     // Un enlace de invitación (#sala-ABCD) entra directo a la sala.
