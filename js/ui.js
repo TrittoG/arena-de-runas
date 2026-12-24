@@ -4,15 +4,7 @@
   const app = document.getElementById('app');
   const STEP_MS = 750;
 
-  // Retratos originales dibujados en SVG.
-  const EMBLEMS = {
-    brasa: '<path d="M50 14c6 14 22 22 22 42a22 22 0 0 1-44 0c0-10 6-16 10-24 2 8 6 10 8 10 0-10-2-18 4-28z" fill="#fff3e0"/><path d="M50 46c4 8 10 10 10 18a10 10 0 0 1-20 0c0-7 6-10 10-18z" fill="#ff6b35"/>',
-    roble: '<rect x="44" y="52" width="12" height="32" rx="3" fill="#5d4037"/><circle cx="50" cy="38" r="24" fill="#e8f5e9"/><circle cx="36" cy="46" r="13" fill="#c8e6c9"/><circle cx="64" cy="46" r="13" fill="#c8e6c9"/><circle cx="42" cy="36" r="3" fill="#1b5e20"/><circle cx="58" cy="36" r="3" fill="#1b5e20"/>',
-    sombra: '<path d="M50 12c20 0 30 16 30 36 0 22-12 38-30 38S20 70 20 48c0-20 10-36 30-36z" fill="#1a1030"/><path d="M30 46l16 6-14 6z" fill="#e1bee7"/><path d="M70 46l-16 6 14 6z" fill="#e1bee7"/>',
-    marea: '<path d="M50 12c12 18 26 30 26 46a26 26 0 0 1-52 0c0-16 14-28 26-46z" fill="#e1f5fe"/><path d="M36 60a14 14 0 0 0 14 14" stroke="#29b6f6" stroke-width="5" fill="none" stroke-linecap="round"/>',
-    trueno: '<path d="M58 10L26 54h20l-8 36 36-48H52z" fill="#fffde7" stroke="#f57f17" stroke-width="3" stroke-linejoin="round"/>',
-    hueso: '<path d="M50 14c18 0 30 12 30 28 0 10-5 17-12 21v13H32V63c-7-4-12-11-12-21 0-16 12-28 30-28z" fill="#eceff1"/><circle cx="38" cy="42" r="8" fill="#263238"/><circle cx="62" cy="42" r="8" fill="#263238"/><path d="M47 56l3-6 3 6z" fill="#263238"/><path d="M42 66v10M50 66v10M58 66v10" stroke="#263238" stroke-width="3"/>',
-  };
+  const EMBLEMS = window.RETRATOS || {};
   const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   // Ícono de un poder: una imagen propia si el JSON trae "image", si no el emoji.
   const icon = (s) => (s.image ? `<img class="ico" src="${esc(s.image)}" alt="">` : s.icon);
@@ -37,6 +29,7 @@
         <button class="pick ${picks.includes(h.id) ? 'on' : ''}" data-id="${h.id}">
           ${portrait(h.id)}
           <div><h3>${h.name}</h3><small>${h.title}</small><br><small>❤️ ${h.hp} · 👟 ${h.speed}</small></div>
+          ${h.quote ? `<p class="quote">«${esc(h.quote)}»</p>` : ''}${h.bio ? `<p class="bio">${esc(h.bio)}</p>` : ''}
           <ul>${h.skills.map((s) => `<li class="${s.ulti ? 'ulti' : ''}">${icon(s)} <b>${s.name}</b><span class="cost">${s.cost}</span> ${s.desc}</li>`).join('')}</ul>
         </button>`).join('')}
       </div>

@@ -285,7 +285,8 @@
     const who = tgt && tgt !== h && (sk.target === 'enemy' || sk.target === 'ally') ? ` sobre ${def(tgt).name}` : '';
     const side = t === 0 ? 'Tu' : 'El';
     const side2 = t === 0 ? '' : ' rival';
-    push(state, steps, `${sk.icon} ${side} ${d.name}${side2} usa ${sk.name}${who}.`, floats);
+    const shout = sk.ulti && d.quote ? ` «${d.quote}»` : '';
+    push(state, steps, `${sk.icon} ${side} ${d.name}${side2} usa ${sk.name}${who}.${shout}`, floats);
   }
 
   function checkWinner(state) {

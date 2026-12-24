@@ -2,87 +2,99 @@
   "config": {"maxMana":12,"fatigueFrom":8,"fatigueStep":5},
   "heroes": [
     {
-      "id": "brasa",
-      "name": "Brasa",
-      "title": "Maga de fuego",
+      "id": "candela",
+      "name": "Candela",
+      "title": "La pirómana del barrio",
       "hp": 85,
       "speed": 6,
       "color": "#ff6b35",
+      "quote": "¿Olés a quemado? Fui yo.",
+      "bio": "Tiene quince años, el pelo prendido fuego y cero paciencia. La echaron de tres escuelas de magia, las tres por el mismo motivo.",
       "skills": [
         {"name":"Chispa","icon":"🔥","cost":1,"cd":0,"target":"enemy","desc":"15 de daño. +8 si el enemigo ya está quemado o envenenado.","fx":[{"t":"dmg","on":"target","v":15,"bonusIf":"dot","bonus":8}]},
-        {"name":"Llamarada","icon":"🌋","cost":2,"cd":1,"target":"allEnemies","desc":"10 de daño a todos los enemigos y los quema: 4 por turno durante 2 turnos.","fx":[{"t":"dmg","on":"enemies","v":10},{"t":"dot","on":"enemies","v":4,"turns":2}]},
-        {"name":"Mecha","icon":"💣","cost":1,"cd":2,"target":"enemy","desc":"Le pega una bomba al enemigo: explota al final del turno siguiente por 22. Ignora escudos.","fx":[{"t":"bomb","on":"target","v":22,"turns":2}]},
-        {"name":"Sol Caído","icon":"☀️","cost":5,"cd":4,"ulti":true,"target":"enemy","desc":"ULTI. 30 de daño más el 30% de la vida que le falta al enemigo.","fx":[{"t":"dmg","on":"target","v":30,"perMissing":30}]}
+        {"name":"Fogata","icon":"🌋","cost":2,"cd":1,"target":"allEnemies","desc":"10 de daño a todos los enemigos y los quema: 4 por turno durante 2 turnos.","fx":[{"t":"dmg","on":"enemies","v":10},{"t":"dot","on":"enemies","v":4,"turns":2}]},
+        {"name":"Petardo","icon":"🧨","cost":1,"cd":2,"target":"enemy","desc":"Le pega una bomba al enemigo: explota al final del turno siguiente por 22. Ignora escudos.","fx":[{"t":"bomb","on":"target","v":22,"turns":2}]},
+        {"name":"Fogonazo","icon":"☀️","cost":5,"cd":4,"ulti":true,"target":"enemy","desc":"ULTI. 30 de daño más el 30% de la vida que le falta al enemigo.","fx":[{"t":"dmg","on":"target","v":30,"perMissing":30}]}
       ]
     },
     {
-      "id": "roble",
-      "name": "Roble",
-      "title": "Guardián del bosque",
+      "id": "nire",
+      "name": "Don Ñire",
+      "title": "El árbol más viejo del bosque",
       "hp": 115,
       "speed": 2,
       "color": "#4caf50",
+      "quote": "Yo ya estaba acá cuando ustedes eran semilla.",
+      "bio": "Trescientos años parado en el mismo lugar le dieron dos cosas: mal humor y mucha corteza. Protege a los suyos refunfuñando.",
       "skills": [
-        {"name":"Golpe de Tronco","icon":"🪵","cost":1,"cd":0,"target":"enemy","desc":"10 de daño. Cada vez que lo usa pega 2 más.","fx":[{"t":"dmg","on":"target","v":10,"stack":2}]},
+        {"name":"Bastonazo","icon":"🪵","cost":1,"cd":0,"target":"enemy","desc":"10 de daño. Cada vez que lo usa pega 2 más.","fx":[{"t":"dmg","on":"target","v":10,"stack":2}]},
         {"name":"Corteza Espinosa","icon":"🌵","cost":1,"cd":2,"prio":2,"target":"ally","desc":"Rápido. Un aliado gana 20 de escudo y devuelve el 30% del daño directo que reciba este turno y el siguiente.","fx":[{"t":"shield","on":"target","v":20},{"t":"reflect","on":"target","v":30,"turns":2}]},
-        {"name":"Desafío","icon":"📣","cost":1,"cd":3,"prio":2,"target":"self","desc":"Rápido. Provoca: este turno los poderes enemigos de un solo objetivo van a Roble. Gana 15 de escudo.","fx":[{"t":"taunt","on":"self"},{"t":"shield","on":"self","v":15}]},
-        {"name":"Bosque Vivo","icon":"🌳","cost":5,"cd":4,"ulti":true,"prio":2,"target":"allAllies","desc":"ULTI. Rápido. Todo tu equipo gana 25 de escudo y regenera 8 por turno durante 2 turnos.","fx":[{"t":"shield","on":"allies","v":25},{"t":"regen","on":"allies","v":8,"turns":2}]}
+        {"name":"¡Vengan de a uno!","icon":"📣","cost":1,"cd":3,"prio":2,"target":"self","desc":"Rápido. Provoca: este turno los poderes enemigos de un solo objetivo van a Don Ñire. Gana 15 de escudo.","fx":[{"t":"taunt","on":"self"},{"t":"shield","on":"self","v":15}]},
+        {"name":"Siesta del Bosque","icon":"🌳","cost":5,"cd":4,"ulti":true,"prio":2,"target":"allAllies","desc":"ULTI. Rápido. Todo tu equipo gana 25 de escudo y regenera 8 por turno durante 2 turnos.","fx":[{"t":"shield","on":"allies","v":25},{"t":"regen","on":"allies","v":8,"turns":2}]}
       ]
     },
     {
-      "id": "sombra",
-      "name": "Sombra",
-      "title": "Asesina",
+      "id": "garua",
+      "name": "Garúa",
+      "title": "La gata sin sombra",
       "hp": 85,
       "speed": 9,
-      "color": "#9c5cff",
+      "color": "#7e57c2",
+      "quote": "No me viste. Nadie me ve.",
+      "bio": "Gata callejera y ladrona de guante negro. Trabaja sola, cobra en atún y nunca falla el último zarpazo.",
       "skills": [
-        {"name":"Puñalada","icon":"🗡️","cost":1,"cd":0,"target":"enemy","desc":"19 de daño. +10 si el enemigo está a media vida o menos.","fx":[{"t":"dmg","on":"target","v":19,"lowBonus":10}]},
-        {"name":"Humo","icon":"💨","cost":1,"cd":2,"prio":2,"target":"self","desc":"Rápido. Sombra esquiva todo el daño directo de este turno.","fx":[{"t":"invul","on":"self"}]},
-        {"name":"Filo Envenenado","icon":"🧪","cost":2,"cd":2,"target":"enemy","desc":"Envenena (6 por turno, 3 turnos) y debilita: el enemigo hace la mitad de daño este turno y el siguiente.","fx":[{"t":"dot","on":"target","v":6,"turns":3},{"t":"weaken","on":"target","turns":2}]},
-        {"name":"Ejecución","icon":"💀","cost":4,"cd":4,"ulti":true,"target":"enemy","desc":"ULTI. 38 de daño. Si el enemigo queda con 25% de vida o menos, lo remata. Si mata, recuperás 2 de maná.","fx":[{"t":"dmg","on":"target","v":38,"executeBelow":25},{"t":"manaOnKill","v":2}]}
+        {"name":"Arañazo","icon":"🐾","cost":1,"cd":0,"target":"enemy","desc":"19 de daño. +10 si el enemigo está a media vida o menos.","fx":[{"t":"dmg","on":"target","v":19,"lowBonus":10}]},
+        {"name":"Bola de Humo","icon":"💨","cost":1,"cd":2,"prio":2,"target":"self","desc":"Rápido. Garúa esquiva todo el daño directo de este turno.","fx":[{"t":"invul","on":"self"}]},
+        {"name":"Uña Sucia","icon":"🧪","cost":2,"cd":2,"target":"enemy","desc":"Envenena (6 por turno, 3 turnos) y debilita: el enemigo hace la mitad de daño este turno y el siguiente.","fx":[{"t":"dot","on":"target","v":6,"turns":3},{"t":"weaken","on":"target","turns":2}]},
+        {"name":"Zarpazo Final","icon":"😼","cost":4,"cd":4,"ulti":true,"target":"enemy","desc":"ULTI. 38 de daño. Si el enemigo queda con 25% de vida o menos, lo remata. Si mata, recuperás 2 de maná.","fx":[{"t":"dmg","on":"target","v":38,"executeBelow":25},{"t":"manaOnKill","v":2}]}
       ]
     },
     {
-      "id": "marea",
-      "name": "Marea",
-      "title": "Sanadora",
+      "id": "coral",
+      "name": "Abuela Coral",
+      "title": "La curandera del muelle",
       "hp": 95,
       "speed": 5,
       "color": "#29b6f6",
+      "quote": "Tomate un tecito y seguí peleando, mi amor.",
+      "bio": "Crió a medio puerto y cura lo que venga con yuyos, agua de mar y cariño. No la hagas sacarse la chancleta.",
       "skills": [
-        {"name":"Salpicón","icon":"💧","cost":1,"cd":0,"target":"enemy","desc":"16 de daño y Marea se cura 8.","fx":[{"t":"dmg","on":"target","v":16},{"t":"heal","on":"self","v":8}]},
-        {"name":"Agua Viva","icon":"💙","cost":2,"cd":1,"target":"ally","desc":"Cura 22 a un aliado y lo regenera 8 por turno durante 2 turnos.","fx":[{"t":"heal","on":"target","v":22},{"t":"regen","on":"target","v":8,"turns":2}]},
-        {"name":"Purificar","icon":"✨","cost":1,"cd":2,"prio":1,"target":"ally","desc":"Rápido. Le quita a un aliado todos los efectos negativos (incluso bombas) y lo cura 10.","fx":[{"t":"cleanse","on":"target"},{"t":"heal","on":"target","v":10}]},
+        {"name":"Chancletazo","icon":"🩴","cost":1,"cd":0,"target":"enemy","desc":"16 de daño y Abuela Coral se cura 8.","fx":[{"t":"dmg","on":"target","v":16},{"t":"heal","on":"self","v":8}]},
+        {"name":"Tecito","icon":"🍵","cost":2,"cd":1,"target":"ally","desc":"Cura 22 a un aliado y lo regenera 8 por turno durante 2 turnos.","fx":[{"t":"heal","on":"target","v":22},{"t":"regen","on":"target","v":8,"turns":2}]},
+        {"name":"Agua Bendita","icon":"✨","cost":1,"cd":2,"prio":1,"target":"ally","desc":"Rápido. Le quita a un aliado todos los efectos negativos (incluso bombas) y lo cura 10.","fx":[{"t":"cleanse","on":"target"},{"t":"heal","on":"target","v":10}]},
         {"name":"Maremoto","icon":"🌊","cost":5,"cd":4,"ulti":true,"target":"allEnemies","desc":"ULTI. 24 de daño a todos los enemigos, los debilita 2 turnos y cura 20 a todo tu equipo.","fx":[{"t":"dmg","on":"enemies","v":24},{"t":"weaken","on":"enemies","turns":2},{"t":"heal","on":"allies","v":20}]}
       ]
     },
     {
-      "id": "trueno",
-      "name": "Trueno",
-      "title": "Señor de la tormenta",
+      "id": "nimbo",
+      "name": "Nimbo",
+      "title": "La nubecita furiosa",
       "hp": 95,
       "speed": 8,
-      "color": "#ffd54f",
+      "color": "#5c6bc0",
+      "quote": "¡No soy tierno! ¡Soy una tormenta!",
+      "bio": "Es chiquito, esponjoso y está siempre enojado. Odia que le digan tierno, y cuanto más se lo dicen, más rayos tira.",
       "skills": [
-        {"name":"Descarga","icon":"⚡","cost":1,"cd":0,"target":"enemy","desc":"14 de daño y el rayo salta: 6 a cada uno de los otros enemigos.","fx":[{"t":"dmg","on":"target","v":14,"splash":6}]},
-        {"name":"Parálisis","icon":"🌀","cost":2,"cd":3,"target":"enemy","desc":"Aturde: el enemigo pierde su próxima acción.","fx":[{"t":"stun","on":"target"}]},
-        {"name":"Estática","icon":"🤐","cost":1,"cd":2,"target":"enemy","desc":"Silencia este turno y el siguiente: el enemigo solo puede usar su primer poder.","fx":[{"t":"silence","on":"target","turns":2}]},
-        {"name":"Tormenta","icon":"⛈️","cost":5,"cd":4,"ulti":true,"target":"enemy","desc":"ULTI. 22 de daño a todos los enemigos y aturde al elegido.","fx":[{"t":"dmg","on":"enemies","v":22},{"t":"stun","on":"target"}]}
+        {"name":"Rayito","icon":"⚡","cost":1,"cd":0,"target":"enemy","desc":"14 de daño y el rayo salta: 6 a cada uno de los otros enemigos.","fx":[{"t":"dmg","on":"target","v":14,"splash":6}]},
+        {"name":"Susto","icon":"🌀","cost":2,"cd":3,"target":"enemy","desc":"Aturde: el enemigo pierde su próxima acción.","fx":[{"t":"stun","on":"target"}]},
+        {"name":"¡Chito!","icon":"🤐","cost":1,"cd":2,"target":"enemy","desc":"Silencia este turno y el siguiente: el enemigo solo puede usar su primer poder.","fx":[{"t":"silence","on":"target","turns":2}]},
+        {"name":"Berrinche","icon":"⛈️","cost":5,"cd":4,"ulti":true,"target":"enemy","desc":"ULTI. 22 de daño a todos los enemigos y aturde al elegido.","fx":[{"t":"dmg","on":"enemies","v":22},{"t":"stun","on":"target"}]}
       ]
     },
     {
-      "id": "hueso",
-      "name": "Hueso",
-      "title": "Nigromante",
+      "id": "osvaldo",
+      "name": "Osvaldo",
+      "title": "Esqueleto de oficina",
       "hp": 110,
       "speed": 4,
-      "color": "#b0bec5",
+      "color": "#607d8b",
+      "quote": "Morí un lunes. Sigo trabajando.",
+      "bio": "Contador en vida, nigromante por necesidad. Nadie le avisó que se había muerto, así que siguió yendo a la oficina.",
       "skills": [
-        {"name":"Drenar","icon":"🩸","cost":1,"cd":0,"target":"enemy","desc":"18 de daño y Hueso se cura lo que quitó.","fx":[{"t":"drain","on":"target","v":18}]},
-        {"name":"Maldición","icon":"👁️","cost":2,"cd":2,"prio":1,"target":"enemy","desc":"Rápido. El enemigo recibe +50% de daño este turno y el siguiente.","fx":[{"t":"curse","on":"target","turns":2}]},
-        {"name":"Quemar Maná","icon":"🔮","cost":1,"cd":2,"target":"enemy","desc":"Le quema hasta 2 de maná al rival y hace 11 de daño por cada uno.","fx":[{"t":"manaBurn","on":"target","v":2,"dmgPer":11}]},
-        {"name":"Pacto de Sangre","icon":"☠️","cost":4,"cd":4,"ulti":true,"target":"enemy","desc":"ULTI. Hueso paga 15 de su vida: 55 de daño a un enemigo y cura 10 a todo tu equipo.","fx":[{"t":"hpCost","v":15},{"t":"dmg","on":"target","v":55},{"t":"heal","on":"allies","v":10}]}
+        {"name":"Horas Extra","icon":"☕","cost":1,"cd":0,"target":"enemy","desc":"18 de daño y Osvaldo se cura lo que quitó.","fx":[{"t":"drain","on":"target","v":18}]},
+        {"name":"Mal de Ojo","icon":"👁️","cost":2,"cd":2,"prio":1,"target":"enemy","desc":"Rápido. El enemigo recibe +50% de daño este turno y el siguiente.","fx":[{"t":"curse","on":"target","turns":2}]},
+        {"name":"Recorte de Presupuesto","icon":"✂️","cost":1,"cd":2,"target":"enemy","desc":"Le quema hasta 2 de maná al rival y hace 11 de daño por cada uno.","fx":[{"t":"manaBurn","on":"target","v":2,"dmgPer":11}]},
+        {"name":"Renuncia Indeclinable","icon":"📄","cost":4,"cd":4,"ulti":true,"target":"enemy","desc":"ULTI. Osvaldo paga 15 de su vida: 55 de daño a un enemigo y cura 10 a todo tu equipo.","fx":[{"t":"hpCost","v":15},{"t":"dmg","on":"target","v":55},{"t":"heal","on":"allies","v":10}]}
       ]
     }
   ]

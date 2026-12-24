@@ -118,3 +118,6 @@ button:disabled { cursor: not-allowed; }
 img.portrait { aspect-ratio: 1; object-fit: cover; }
 .ico { width: 1.1em; height: 1.1em; object-fit: cover; border-radius: 4px; vertical-align: -0.15em; }
 .skill .ico { width: 28px; height: 28px; }
+
+.pick .quote { grid-column: 1 / -1; margin: 8px 0 0; font-style: italic; color: #ffd54f; font-size: 14px; }
+.pick .bio { grid-column: 1 / -1; margin: 4px 0 0; color: #9aa3c0; font-size: 13px; line-height: 1.4; }

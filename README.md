@@ -34,9 +34,10 @@ Cada héroe:
 |---|---|
 | `id` | Texto único sin espacios. |
 | `name`, `title` | Nombre y subtítulo. |
+| `quote`, `bio` | Opcionales. Frase (la grita al usar la ulti) y descripción del personaje. |
 | `hp`, `speed` | Vida y velocidad (el más rápido actúa primero). |
 | `color` | Color del retrato, por ejemplo `"#ff6b35"`. |
-| `image` | Opcional. Ruta a una imagen para el retrato, por ejemplo `"img/mago.png"`. Sin esto se dibuja la inicial. |
+| `image` | Opcional. Ruta a una imagen para el retrato, por ejemplo `"img/mago.png"`. Sin esto se usa el dibujo de `js/retratos.js` con el mismo `id`, o la inicial si no hay. |
 | `skills` | De 1 a 4 poderes. |
 
 Cada poder:
