@@ -114,3 +114,7 @@ button:disabled { cursor: not-allowed; }
   .skill { font-size: 17px; }
   .row { gap: 6px; } .card { padding: 5px; }
 }
+
+img.portrait { aspect-ratio: 1; object-fit: cover; }
+.ico { width: 1.1em; height: 1.1em; object-fit: cover; border-radius: 4px; vertical-align: -0.15em; }
+.skill .ico { width: 28px; height: 28px; }

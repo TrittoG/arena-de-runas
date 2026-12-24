@@ -13,16 +13,23 @@
     trueno: '<path d="M58 10L26 54h20l-8 36 36-48H52z" fill="#fffde7" stroke="#f57f17" stroke-width="3" stroke-linejoin="round"/>',
     hueso: '<path d="M50 14c18 0 30 12 30 28 0 10-5 17-12 21v13H32V63c-7-4-12-11-12-21 0-16 12-28 30-28z" fill="#eceff1"/><circle cx="38" cy="42" r="8" fill="#263238"/><circle cx="62" cy="42" r="8" fill="#263238"/><path d="M47 56l3-6 3 6z" fill="#263238"/><path d="M42 66v10M50 66v10M58 66v10" stroke="#263238" stroke-width="3"/>',
   };
+  const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  // Ícono de un poder: una imagen propia si el JSON trae "image", si no el emoji.
+  const icon = (s) => (s.image ? `<img class="ico" src="${esc(s.image)}" alt="">` : s.icon);
   function portrait(id) {
-    const c = D.BY_ID[id].color;
+    const h = D.BY_ID[id], c = h.color;
+    if (h.image) return `<img class="portrait" src="${esc(h.image)}" alt="${esc(h.name)}">`;
+    // Héroe sin dibujo propio: su inicial sobre su color.
+    const emblem = EMBLEMS[id] || `<text x="50" y="68" font-size="52" font-weight="800" text-anchor="middle" fill="#fff">${esc(h.name[0].toUpperCase())}</text>`;
     return `<svg class="portrait" viewBox="0 0 100 100" role="img" aria-label="${D.BY_ID[id].name}">
       <defs><radialGradient id="g-${id}" cx="50%" cy="35%"><stop offset="0" stop-color="${c}"/><stop offset="1" stop-color="#10131f"/></radialGradient></defs>
-      <rect width="100" height="100" rx="14" fill="url(#g-${id})"/>${EMBLEMS[id]}</svg>`;
+      <rect width="100" height="100" rx="14" fill="url(#g-${id})"/>${emblem}</svg>`;
   }
 
   // ---------- Elección ----------
   let picks = [];
   function renderPick() {
+    picks = picks.filter((id) => D.BY_ID[id]);
     app.innerHTML = `
       <h1>Arena de <span>Runas</span></h1>
       <p class="sub">Elegí 3 héroes. Los dos equipos eligen su jugada a la vez y el turno se resuelve junto: no hay que esperar.</p>
@@ -30,7 +37,7 @@
         <button class="pick ${picks.includes(h.id) ? 'on' : ''}" data-id="${h.id}">
           ${portrait(h.id)}
           <div><h3>${h.name}</h3><small>${h.title}</small><br><small>❤️ ${h.hp} · 👟 ${h.speed}</small></div>
-          <ul>${h.skills.map((s) => `<li class="${s.ulti ? 'ulti' : ''}">${s.icon} <b>${s.name}</b><span class="cost">${s.cost}</span> ${s.desc}</li>`).join('')}</ul>
+          <ul>${h.skills.map((s) => `<li class="${s.ulti ? 'ulti' : ''}">${icon(s)} <b>${s.name}</b><span class="cost">${s.cost}</span> ${s.desc}</li>`).join('')}</ul>
         </button>`).join('')}
       </div>
       <div class="pick-foot">
@@ -102,7 +109,7 @@
         const ok = !busy && E.canUse(state, 0, i, k, state.teams[0].mana - others);
         const sel = (a && a.skill === k) || (pending && pending.hero === i && pending.skill === k);
         return `<button class="skill ${s.ulti ? 'ulti' : ''} ${sel ? 'sel' : ''}" data-h="${i}" data-s="${k}" ${ok || sel ? '' : 'disabled'} title="${s.name}: ${s.desc}">
-          ${s.icon}<small>${s.cost}</small>${h.alive && h.cds[k] > 0 ? `<span class="cd">${h.cds[k]}</span>` : ''}</button>`;
+          ${icon(s)}<small>${s.cost}</small>${h.alive && h.cds[k] > 0 ? `<span class="cd">${h.cds[k]}</span>` : ''}</button>`;
       }).join('')}</div>
       <div class="choice ${a ? '' : 'none'}">${!h.alive ? '' : h.status.stun ? '💫 Aturdido: pierde el turno' : a ? '▶ ' + d.skills[a.skill].name + (a.target ? ' → ' + targetName(d.skills[a.skill], a.target.idx) : '') : 'Sin acción'}</div>`;
     }
@@ -212,5 +219,7 @@
     renderBattle();
   }
 
-  renderPick();
+  D.load().then(renderPick).catch((e) => {
+    app.innerHTML = `<h1>Arena de <span>Runas</span></h1><div class="rules"><b>No se pudo cargar el juego.</b><br>${esc(e.message)}</div>`;
+  });
 })();

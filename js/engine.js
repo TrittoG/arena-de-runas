@@ -10,7 +10,7 @@
     const d = D.BY_ID[id];
     return {
       id, hp: d.hp, maxHp: d.hp, shield: 0, shieldTurns: 0, alive: true,
-      cds: [0, 0, 0, 0],
+      cds: d.skills.map(() => 0),
       status: { stun: false, invul: false, dots: [], buff: 0, curse: 0 },
     };
   }

@@ -4,7 +4,7 @@ Prueba de concepto de un juego de peleas por turnos, 3 contra 3, en castellano. 
 
 ## Cómo jugar
 
-Abrí `index.html` en el navegador (doble clic alcanza, no hay que instalar nada).
+Doble clic en `jugar.command`: levanta el juego y lo abre en el navegador. (Con doble clic en `index.html` no anda, porque el navegador no deja leer `heroes.json` desde un archivo suelto.)
 
 - Elegís 3 héroes de 6. El rival lo maneja la máquina.
 - **Turnos simultáneos**: elegís los poderes de tus héroes, tocás *Resolver turno* y las dos jugadas se resuelven juntas. No hay espera.
@@ -15,8 +15,57 @@ Abrí `index.html` en el navegador (doble clic alcanza, no hay que instalar nada
 
 ## Archivos
 
-- `js/data.js` — héroes, poderes y runas. Para ajustar números o agregar héroes se toca solo acá.
+- `heroes.json` — héroes, poderes y números. Es lo único que hay que tocar para cambiarlos.
+- `js/data.js` — lee y revisa `heroes.json`; también tiene las runas.
 - `js/engine.js` — reglas del juego, sin pantalla.
 - `js/ai.js` — el rival.
 - `js/ui.js`, `style.css` — pantalla.
 - `test/simular.js` — `node test/simular.js 3000` juega partidas máquina contra máquina y muestra duración y porcentaje de victorias por héroe.
+
+## Editar héroes (`heroes.json`)
+
+Se edita con cualquier editor de texto y se recarga la página. Si hay un error, el juego lo dice en pantalla con el héroe y el poder donde está.
+
+`config`: `maxMana` (tope de maná), `fatigueFrom` (turno en que empieza a cerrarse la arena), `fatigueStep` (daño que suma por turno).
+
+Cada héroe:
+
+| Campo | Qué es |
+|---|---|
+| `id` | Texto único sin espacios. |
+| `name`, `title` | Nombre y subtítulo. |
+| `hp`, `speed` | Vida y velocidad (el más rápido actúa primero). |
+| `color` | Color del retrato, por ejemplo `"#ff6b35"`. |
+| `image` | Opcional. Ruta a una imagen para el retrato, por ejemplo `"img/mago.png"`. Sin esto se dibuja la inicial. |
+| `skills` | De 1 a 4 poderes. |
+
+Cada poder:
+
+| Campo | Qué es |
+|---|---|
+| `name`, `desc` | Nombre y texto que ve el jugador. El texto no se calcula solo: hay que mantenerlo al día con los números. |
+| `icon` / `image` | Un emoji, o la ruta a una imagen. |
+| `cost`, `cd` | Maná que cuesta y turnos de espera. |
+| `ulti` | `true` para marcarlo como ulti (solo cambia el color). |
+| `prio` | Opcional. 1 o 2 hace que salga antes que los poderes normales. |
+| `target` | A quién se apunta: `enemy`, `ally`, `self`, `allEnemies`, `allAllies`. |
+| `fx` | Lista de efectos, en orden. |
+
+Cada efecto tiene `t` (tipo) y `on` (sobre quién: `target`, `self`, `enemies`, `allies`):
+
+| `t` | Hace | Números |
+|---|---|---|
+| `dmg` | Daño directo. `lowBonus` opcional: daño extra si el objetivo está a media vida o menos. | `v` |
+| `drain` | Daño, y quien lo usa se cura lo que quitó. | `v` |
+| `heal` | Cura. | `v` |
+| `shield` | Escudo por 2 turnos. | `v` |
+| `dot` | Daño por turno que ignora escudos. | `v`, `turns` |
+| `stun` | El objetivo pierde su próxima acción. | — |
+| `invul` | Esquiva el daño directo de este turno. | — |
+| `buff` | +50% de daño hecho. | `turns` |
+| `curse` | +50% de daño recibido. | `turns` |
+| `cleanse` | Quita daño por turno, maldición y aturdimiento. | — |
+| `manaSteal` | Le quita maná al rival y te lo da (sin `on`). | `v` |
+| `manaOnKill` | Devuelve maná si el poder mató a alguien (sin `on`). | `v` |
+
+Después de cambiar números conviene correr `node test/simular.js 3000` para ver cómo quedó el balance.
