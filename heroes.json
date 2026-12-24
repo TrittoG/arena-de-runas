@@ -53,7 +53,7 @@
       "id": "coral",
       "name": "Abuela Coral",
       "title": "La curandera del muelle",
-      "hp": 95,
+      "hp": 90,
       "speed": 5,
       "color": "#2a9d8f",
       "quote": "Tomate un tecito y seguí peleando, mi amor.",
@@ -85,7 +85,7 @@
       "id": "osvaldo",
       "name": "Osvaldo",
       "title": "Esqueleto de oficina",
-      "hp": 110,
+      "hp": 105,
       "speed": 4,
       "color": "#b8433a",
       "quote": "Morí un lunes. Sigo trabajando.",
@@ -95,6 +95,54 @@
         {"name":"Mal de Ojo","icon":"👁️","cost":2,"cd":2,"prio":1,"target":"enemy","desc":"Rápido. El enemigo recibe +50% de daño este turno y el siguiente.","fx":[{"t":"curse","on":"target","turns":2}]},
         {"name":"Recorte de Presupuesto","icon":"✂️","cost":1,"cd":2,"target":"enemy","desc":"Le quema hasta 2 de maná al rival y hace 11 de daño por cada uno.","fx":[{"t":"manaBurn","on":"target","v":2,"dmgPer":11}]},
         {"name":"Renuncia Indeclinable","icon":"📄","cost":4,"cd":4,"ulti":true,"target":"enemy","desc":"ULTI. Osvaldo paga 15 de su vida: 55 de daño a un enemigo y cura 10 a todo tu equipo.","fx":[{"t":"hpCost","v":15},{"t":"dmg","on":"target","v":55},{"t":"heal","on":"allies","v":10}]}
+      ]
+    },
+    {
+      "id": "tota",
+      "name": "Tota",
+      "title": "La carpincho zen",
+      "hp": 120,
+      "speed": 3,
+      "color": "#6fb1d6",
+      "quote": "Tranqui. Todo pasa.",
+      "bio": "Nada la apura y nada la enoja. Vive al sol, comparte el mate con cualquiera y, cuando ella se calma, se calman todos, quieran o no.",
+      "skills": [
+        {"name":"Topetazo Manso","icon":"🦫","cost":1,"cd":0,"target":"enemy","desc":"12 de daño y Tota gana 6 de escudo.","fx":[{"t":"dmg","on":"target","v":12},{"t":"shield","on":"self","v":6}]},
+        {"name":"Mate Compartido","icon":"🧉","cost":1,"cd":2,"prio":1,"target":"ally","desc":"Rápido. Un aliado hace +50% de daño este turno y el siguiente, y se cura 8.","fx":[{"t":"buff","on":"target","turns":2},{"t":"heal","on":"target","v":8}]},
+        {"name":"Siesta al Sol","icon":"😴","cost":1,"cd":3,"target":"self","desc":"Tota gana 10 de escudo y regenera 10 por turno durante 3 turnos.","fx":[{"t":"shield","on":"self","v":10},{"t":"regen","on":"self","v":10,"turns":3}]},
+        {"name":"Calma Total","icon":"🍃","cost":5,"cd":4,"ulti":true,"prio":1,"target":"allEnemies","desc":"ULTI. Rápido. Silencia a todos los enemigos este turno y el siguiente (solo pueden usar su primer poder) y cura 12 a tu equipo.","fx":[{"t":"silence","on":"enemies","turns":2},{"t":"heal","on":"allies","v":12}]}
+      ]
+    },
+    {
+      "id": "lupe",
+      "name": "Lupe",
+      "title": "La inventora del galpón",
+      "hp": 100,
+      "speed": 7,
+      "color": "#f28482",
+      "quote": "¡No toques eso! Bueno, ya fue.",
+      "bio": "Tiene once años, un galpón lleno de chatarra y ninguna noción del peligro. Sus inventos funcionan casi siempre; el problema es el casi.",
+      "skills": [
+        {"name":"Tuercazo","icon":"🔩","cost":1,"cd":0,"target":"enemy","desc":"20 de daño a un enemigo.","fx":[{"t":"dmg","on":"target","v":20}]},
+        {"name":"Imán","icon":"🧲","cost":1,"cd":2,"target":"enemy","desc":"12 de daño. Le quita 1 de maná al rival y te lo da a vos.","fx":[{"t":"dmg","on":"target","v":12},{"t":"manaSteal","v":1}]},
+        {"name":"Campo de Fuerza","icon":"🫧","cost":1,"cd":3,"prio":2,"target":"allAllies","desc":"Rápido. Todo tu equipo gana 16 de escudo por 2 turnos.","fx":[{"t":"shield","on":"allies","v":16}]},
+        {"name":"Lluvia de Robotitos","icon":"🤖","cost":5,"cd":4,"ulti":true,"target":"allEnemies","desc":"ULTI. 14 de daño a todos los enemigos y les deja una bomba a cada uno: explota al final del turno siguiente por 26.","fx":[{"t":"dmg","on":"enemies","v":14},{"t":"bomb","on":"enemies","v":26,"turns":2}]}
+      ]
+    },
+    {
+      "id": "rulo",
+      "name": "Rulo",
+      "title": "El salchicha valiente",
+      "hp": 110,
+      "speed": 7,
+      "color": "#577590",
+      "quote": "¡Guau! (Traducción: voy por tus tobillos.)",
+      "bio": "Mide veinte centímetros y está convencido de que es un lobo. Nunca perdió una pelea, según él. Cuanto más muerde, más fuerte muerde.",
+      "skills": [
+        {"name":"Mordisco al Tobillo","icon":"🦴","cost":1,"cd":0,"target":"enemy","desc":"13 de daño. Cada vez que lo usa pega 3 más.","fx":[{"t":"dmg","on":"target","v":13,"stack":3}]},
+        {"name":"Ladrido","icon":"📢","cost":1,"cd":2,"target":"enemy","desc":"6 de daño y asusta: el enemigo hace la mitad de daño este turno y el siguiente.","fx":[{"t":"dmg","on":"target","v":6},{"t":"weaken","on":"target","turns":2}]},
+        {"name":"Rabia","icon":"😤","cost":1,"cd":3,"prio":1,"target":"self","desc":"Rápido. Rulo paga 6 de su vida y hace +50% de daño este turno y el siguiente.","fx":[{"t":"hpCost","v":6},{"t":"buff","on":"self","turns":2}]},
+        {"name":"Jauría Imaginaria","icon":"🐕","cost":5,"cd":4,"ulti":true,"target":"allEnemies","desc":"ULTI. 18 de daño a todos los enemigos y Rulo se cura lo que quitó.","fx":[{"t":"drain","on":"enemies","v":18}]}
       ]
     }
   ]

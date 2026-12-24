@@ -53,4 +53,36 @@ window.RETRATOS = {
     '<path d="M33 49q7 3.5 13 0M54 49q7 3.5 13 0" stroke="#b9b3a3" stroke-width="1.6" fill="none"/>' +
     '<path d="M48 52l2-5 2 5z" fill="#2a2a33"/>' +
     '<path d="M38 59h24M42 56v8M50 56v8M58 56v8" stroke="#2a2a33" stroke-width="2"/>',
+  tota:
+    '<circle cx="50" cy="17" r="8" fill="#ff9f1c"/><path d="M50 10q5-6 10-3q-4 5-10 3z" fill="#2e7d32"/>' +
+    '<ellipse cx="29" cy="32" rx="8" ry="7" fill="#7a4e2d"/><ellipse cx="71" cy="32" rx="8" ry="7" fill="#7a4e2d"/>' +
+    '<rect x="22" y="24" width="56" height="66" rx="27" fill="#a9713f"/>' +
+    '<rect x="29" y="56" width="42" height="31" rx="15" fill="#c58d57"/>' +
+    '<ellipse cx="43" cy="64" rx="3.2" ry="2.2" fill="#3b2414"/><ellipse cx="57" cy="64" rx="3.2" ry="2.2" fill="#3b2414"/>' +
+    '<path d="M32 47q5.500-4.500 11 0M57 47q5.500-4.500 11 0" stroke="#2b1a10" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+    '<circle cx="30" cy="56" r="4" fill="#e98a6b" opacity=".55"/><circle cx="70" cy="56" r="4" fill="#e98a6b" opacity=".55"/>' +
+    '<path d="M43 75q7 5 14 0" stroke="#3b2414" stroke-width="2.500" fill="none" stroke-linecap="round"/>',
+  lupe:
+    '<circle cx="20" cy="54" r="11" fill="#2d3a6b"/><circle cx="80" cy="54" r="11" fill="#2d3a6b"/>' +
+    '<circle cx="50" cy="48" r="28" fill="#2d3a6b"/>' +
+    '<circle cx="50" cy="60" r="21" fill="#f2c9a0"/>' +
+    '<path d="M28 54q22-24 44 0q-22-10-44 0z" fill="#2d3a6b"/>' +
+    '<rect x="23" y="29" width="54" height="6" rx="2" fill="#5b4636"/>' +
+    '<circle cx="39" cy="32" r="8.500" fill="#9be7ff" stroke="#3b2f25" stroke-width="3"/><circle cx="61" cy="32" r="8.500" fill="#9be7ff" stroke="#3b2f25" stroke-width="3"/>' +
+    '<path d="M35 30l4-3M57 30l4-3" stroke="#fff" stroke-width="2" stroke-linecap="round"/>' +
+    '<circle cx="42" cy="61" r="3.200" fill="#2b1a10"/><circle cx="58" cy="61" r="3.200" fill="#2b1a10"/>' +
+    '<circle cx="43" cy="60" r="1" fill="#fff"/><circle cx="59" cy="60" r="1" fill="#fff"/>' +
+    '<path d="M42 69q8 10 16 0z" fill="#7a2e2e"/>' +
+    '<path d="M62 67l6 2M33 66l4-1" stroke="#5b4636" stroke-width="2.500" stroke-linecap="round"/>',
+  rulo:
+    '<path d="M28 82q22 13 44 0l-3 12q-19 8-38 0z" fill="#e4572e"/>' +
+    '<ellipse cx="23" cy="56" rx="10" ry="25" fill="#5a3418"/><ellipse cx="77" cy="56" rx="10" ry="25" fill="#5a3418"/>' +
+    '<ellipse cx="50" cy="48" rx="25" ry="27" fill="#8b4f24"/>' +
+    '<ellipse cx="50" cy="67" rx="16" ry="15" fill="#c98a4b"/>' +
+    '<ellipse cx="40" cy="35" rx="4.500" ry="2.600" fill="#c98a4b" transform="rotate(22 40 35)"/><ellipse cx="60" cy="35" rx="4.500" ry="2.600" fill="#c98a4b" transform="rotate(-22 60 35)"/>' +
+    '<circle cx="40" cy="45" r="4.200" fill="#1d1b16"/><circle cx="60" cy="45" r="4.200" fill="#1d1b16"/>' +
+    '<circle cx="41.300" cy="43.700" r="1.300" fill="#fff"/><circle cx="61.300" cy="43.700" r="1.300" fill="#fff"/>' +
+    '<ellipse cx="50" cy="60" rx="6.500" ry="4.800" fill="#1d1b16"/>' +
+    '<path d="M50 65v6M42 72q8 6 16 0" stroke="#1d1b16" stroke-width="2.200" fill="none" stroke-linecap="round"/>' +
+    '<path d="M46.500 75q3.500 9 7 0z" fill="#f28482"/>',
 };

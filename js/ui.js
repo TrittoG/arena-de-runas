@@ -28,9 +28,19 @@
   }
   const shuffled = (list) => [...list].sort(() => Math.random() - 0.5);
 
+  // me = qué equipo soy (0 salvo el invitado de una partida online). net = conexión online, o null.
+  let me = 0, net = null, screen = 'menu', lobby = {};
+  // El motor marca cada nombre con su equipo; acá se le agrega "rival" al que no es mío.
+  function loc(text) {
+    return String(text)
+      .replace(/\u27e6fin\u27e7/g, () => (state.winner === 'draw' ? 'Empate.' : state.winner === me ? '¡Ganaste!' : 'Perdiste.'))
+      .replace(/\u27e6(\d)\|([^\u27e7]*)\u27e7/g, (m, t, name) => name + (+t === me ? '' : ' rival'));
+  }
+
   // ---------- Menú ----------
   let howOpen = false;
   function renderMenu() {
+    screen = 'menu';
     app.className = 'screen-menu';
     app.innerHTML = `
       <div class="menu">
@@ -40,10 +50,11 @@
         <div class="menu-btns">
           <button class="btn big" id="play">Jugar</button>
           <button class="btn" id="quick">Partida rápida</button>
+          <button class="btn teal" id="online">Jugar con un amigo</button>
           <button class="btn ghost" id="how">${howOpen ? 'Cerrar reglas' : 'Cómo se juega'}</button>
         </div>
         ${howOpen ? `<ol class="how">
-          <li><b>Armá un equipo de 3.</b> El rival lo maneja la máquina.</li>
+          <li><b>Armá un equipo de 3.</b> El rival lo maneja la máquina, o un amigo si jugás online.</li>
           <li><b>Cada turno ganás maná</b>: 1 por cada héroe tuyo que siga en pie.</li>
           <li><b>Elegí un poder por héroe</b> y tocá <i>Resolver turno</i>. Las dos jugadas salen juntas.</li>
           <li><b>Primero los poderes rápidos</b>, después los héroes con más velocidad.</li>
@@ -52,6 +63,7 @@
         </ol>` : ''}
       </div>`;
     document.getElementById('play').onclick = renderSelect;
+    document.getElementById('online').onclick = () => { lobby = {}; renderLobby(); };
     document.getElementById('quick').onclick = () => { picks = shuffled(D.HEROES.map((h) => h.id)).slice(0, 3); startBattle(); };
     document.getElementById('how').onclick = () => { howOpen = !howOpen; renderMenu(); };
   }
@@ -64,11 +76,14 @@
     const f = D.BY_ID[focus];
     const maxHp = Math.max(...D.HEROES.map((h) => h.hp)), maxSp = Math.max(...D.HEROES.map((h) => h.speed));
     const picked = picks.includes(focus);
+    screen = 'select';
+    const waiting = !!(net && net.myPicks);
     app.className = 'screen-select';
     app.innerHTML = `
       <header class="bar">
-        <button class="btn small ghost" id="back">← Menú</button>
+        <button class="btn small ghost" id="back">${net ? '✕ Salir de la sala' : '← Menú'}</button>
         <h2>Armá tu equipo</h2>
+        ${net ? `<span class="badge">Sala ${esc(net.code)}${net.theirPicks ? ' · tu amigo ya eligió' : ''}</span>` : ''}
         <span class="count">${picks.length}/3</span>
       </header>
       <div class="select">
@@ -95,7 +110,7 @@
               <div><b>${esc(s.name)}</b> <span class="pill">${s.cost} maná</span>${s.cd ? ` <span class="pill grey">espera ${s.cd}</span>` : ''}<br>${esc(s.desc)}</div>
             </li>`).join('')}
           </ul>
-          <button class="btn ${picked ? 'ghost' : ''}" id="toggle" ${!picked && picks.length >= 3 ? 'disabled' : ''}>
+          <button class="btn ${picked ? 'ghost' : ''}" id="toggle" ${waiting || (!picked && picks.length >= 3) ? 'disabled' : ''}>
             ${picked ? 'Sacar del equipo' : picks.length >= 3 ? 'Equipo completo' : 'Sumar al equipo'}</button>
         </section>
       </div>
@@ -104,28 +119,40 @@
           ? `<button class="slot full" data-id="${picks[k]}" title="Sacar">${portrait(picks[k])}<span>${esc(D.BY_ID[picks[k]].name)}</span></button>`
           : '<div class="slot">?</div>').join('')}
         </div>
-        <button class="btn small ghost" id="random">Al azar</button>
-        <button class="btn big" id="go" ${picks.length === 3 ? '' : 'disabled'}>¡A pelear!</button>
+        <button class="btn small ghost" id="random" ${waiting ? 'disabled' : ''}>Al azar</button>
+        <button class="btn big" id="go" ${picks.length === 3 && !waiting ? '' : 'disabled'}>${waiting ? 'Esperando a tu amigo…' : net ? '¡Listo!' : '¡A pelear!'}</button>
       </footer>`;
     app.querySelectorAll('.tile').forEach((b) => (b.onclick = () => { focus = b.dataset.id; renderSelect(); }));
-    app.querySelectorAll('.slot.full').forEach((b) => (b.onclick = () => { picks = picks.filter((x) => x !== b.dataset.id); renderSelect(); }));
+    app.querySelectorAll('.slot.full').forEach((b) => (b.onclick = () => { if (waiting) return; picks = picks.filter((x) => x !== b.dataset.id); renderSelect(); }));
     document.getElementById('toggle').onclick = () => {
       if (picks.includes(focus)) picks = picks.filter((x) => x !== focus);
       else if (picks.length < 3) picks.push(focus);
       renderSelect();
     };
     document.getElementById('random').onclick = () => { picks = shuffled(D.HEROES.map((h) => h.id)).slice(0, 3); renderSelect(); };
-    document.getElementById('back').onclick = renderMenu;
-    document.getElementById('go').onclick = startBattle;
+    document.getElementById('back').onclick = () => { leaveNet(); renderMenu(); };
+    document.getElementById('go').onclick = () => {
+      if (!net) return startBattle();
+      net.myPicks = picks.slice();
+      send({ type: 'picks', picks: net.myPicks });
+      if (net.host) maybeStart();
+      if (screen === 'select') renderSelect();
+    };
   }
 
   // ---------- Combate ----------
   let state, plan, pending, busy, view, logText, infoText, acting, logEntries, token = 0;
 
   function startBattle() {
-    const foe = shuffled(D.HEROES.map((h) => h.id)).slice(0, 3);
-    state = E.newGame(picks, foe);
+    me = 0;
+    state = E.newGame(picks, shuffled(D.HEROES.map((h) => h.id)).slice(0, 3));
+    beginBattle();
+  }
+
+  // Arranca la pantalla de combate con el estado ya creado (local, o recibido del anfitrión).
+  function beginBattle() {
     plan = {}; pending = null; busy = false; acting = null; token++;
+    if (net) { net.plans = [null, null]; net.waiting = false; net.theirLocked = false; net.myPicks = null; net.theirPicks = null; }
     view = { teams: state.teams, rune: state.rune, turn: state.turn };
     logText = state.intro[0].text;
     logEntries = [];
@@ -134,12 +161,13 @@
     renderBattle();
   }
 
-  const heroName = (t, i) => D.BY_ID[state.teams[t].heroes[i].id].name + (t ? ' rival' : '');
+  const heroName = (t, i) => D.BY_ID[state.teams[t].heroes[i].id].name + (t !== me ? ' rival' : '');
+  const frozen = () => busy || !!(net && net.waiting);
   function addLog(step) {
     logEntries.push({ turn: step.turn, text: step.text, fx: step.floats.map((f) => `${heroName(f.t, f.i)} ${f.text}`) });
   }
 
-  const plannedCost = () => Object.entries(plan).reduce((sum, [i, a]) => sum + E.def(state.teams[0].heroes[i]).skills[a.skill].cost, 0);
+  const plannedCost = () => Object.entries(plan).reduce((sum, [i, a]) => sum + E.def(state.teams[me].heroes[i]).skills[a.skill].cost, 0);
 
   function manaHtml(total, spent) {
     let s = '';
@@ -167,32 +195,32 @@
   }
 
   function targetName(sk, idx) {
-    return E.def(state.teams[sk.target === 'enemy' ? 1 : 0].heroes[idx]).name;
+    return E.def(state.teams[sk.target === 'enemy' ? 1 - me : me].heroes[idx]).name;
   }
 
   function cardHtml(h, t, i) {
     const d = E.def(h);
     const pct = Math.max(0, (100 * h.hp) / h.maxHp);
     let cls = h.alive ? '' : 'dead';
-    if (pending && h.alive && !busy) {
-      const sk = E.def(state.teams[0].heroes[pending.hero]).skills[pending.skill];
-      if (sk.target === 'enemy' && t === 1) cls += ' targetable';
-      if (sk.target === 'ally' && t === 0) cls += ' targetable ally';
+    if (pending && h.alive && !frozen()) {
+      const sk = E.def(state.teams[me].heroes[pending.hero]).skills[pending.skill];
+      if (sk.target === 'enemy' && t !== me) cls += ' targetable';
+      if (sk.target === 'ally' && t === me) cls += ' targetable ally';
     }
     if (acting && acting.t === t && acting.i === i) cls += ' acting';
     let extra = '';
-    if (t === 0) {
+    if (t === me) {
       const a = plan[i];
       extra = `<div class="skills">${d.skills.map((s, k) => {
         const others = plannedCost() - (a ? d.skills[a.skill].cost : 0);
-        const ok = !busy && E.canUse(state, 0, i, k, state.teams[0].mana - others);
+        const ok = !frozen() && E.canUse(state, me, i, k, state.teams[me].mana - others);
         const sel = (a && a.skill === k) || (pending && pending.hero === i && pending.skill === k);
         return `<button class="skill ${s.ulti ? 'ulti' : ''} ${sel ? 'sel' : ''}" data-h="${i}" data-s="${k}" ${ok || sel ? '' : 'disabled'} title="${esc(s.name)}: ${esc(s.desc)}">
           <span class="skill-ico">${icon(s)}</span><small>${s.cost}</small>${h.alive && h.cds[k] > 0 ? `<span class="cd">${h.cds[k]}</span>` : ''}</button>`;
       }).join('')}</div>
       <div class="choice ${a ? '' : 'none'}">${!h.alive ? 'Fuera de combate' : h.status.stun ? '💫 Aturdido: pierde el turno' : a ? '▶ ' + esc(d.skills[a.skill].name) + (a.target ? ' → ' + esc(targetName(d.skills[a.skill], a.target.idx)) : '') : h.status.silence ? '🤐 Silenciado: solo el primer poder' : 'Sin acción'}</div>`;
     }
-    return `<div class="card ${t ? 'foe' : 'mine'} ${cls}" id="card-${t}-${i}" data-t="${t}" data-i="${i}">
+    return `<div class="card ${t !== me ? 'foe' : 'mine'} ${cls}" id="card-${t}-${i}" data-t="${t}" data-i="${i}">
       <div class="card-head">${portrait(h.id)}
         <div><h4>${esc(d.name)}</h4>
           <div class="bar-hp ${pct <= 35 ? 'low' : ''}"><i style="width:${pct}%"></i><span>${h.hp} / ${h.maxHp}</span></div>
@@ -205,7 +233,7 @@
     let last = null, rows = '';
     for (const e of logEntries) {
       if (e.turn !== last) { rows += `<div class="log-turn">Turno ${e.turn}</div>`; last = e.turn; }
-      rows += `<div class="log-row">${esc(e.text)}${e.fx.length ? `<small>${esc(e.fx.join(' · '))}</small>` : ''}</div>`;
+      rows += `<div class="log-row">${esc(loc(e.text))}${e.fx.length ? `<small>${esc(e.fx.join(' · '))}</small>` : ''}</div>`;
     }
     return `<section class="console ${consoleOpen ? 'open' : ''}">
       <button class="console-head" id="console-toggle"><span>Registro de combate</span><span>${consoleOpen ? 'Ocultar ▾' : 'Mostrar ▴'}</span></button>
@@ -215,8 +243,10 @@
 
   function renderBattle() {
     const rune = D.RUNES.find((r) => r.id === view.rune);
-    const [me, foe] = view.teams;
+    const mine = view.teams[me], foe = view.teams[1 - me];
     const over = state.winner !== null && !busy;
+    const waiting = !!(net && net.waiting);
+    screen = 'battle';
     app.className = 'screen-battle';
     app.innerHTML = `
       <header class="bar">
@@ -225,31 +255,33 @@
         <span class="rune">${rune.icon} <b>${rune.name}</b> ${rune.desc}</span>
         <button class="btn small ghost" id="speed">Ritmo: ${SPEEDS[speed].name}</button>
       </header>
-      <div class="side-label"><span>Rival</span>${manaHtml(foe.mana, 0)}</div>
-      <div class="row">${foe.heroes.map((h, i) => cardHtml(h, 1, i)).join('')}</div>
-      <div class="announce" id="log">${esc(logText)}</div>
-      <div class="row">${me.heroes.map((h, i) => cardHtml(h, 0, i)).join('')}</div>
-      <div class="side-label"><span>Tu equipo</span>${manaHtml(me.mana, busy ? 0 : plannedCost())}</div>
+      <div class="side-label"><span>${net ? 'Tu amigo' : 'Rival'}${net && net.theirLocked && !busy ? ' <span class="badge">ya eligió</span>' : ''}</span>${manaHtml(foe.mana, 0)}</div>
+      <div class="row">${foe.heroes.map((h, i) => cardHtml(h, 1 - me, i)).join('')}</div>
+      <div class="announce" id="log">${esc(loc(logText))}</div>
+      <div class="row">${mine.heroes.map((h, i) => cardHtml(h, me, i)).join('')}</div>
+      <div class="side-label"><span>Tu equipo</span>${manaHtml(mine.mana, busy ? 0 : plannedCost())}</div>
       <div class="actions">
         <div class="info" id="info">${infoText}</div>
-        <button class="btn big" id="ready" ${busy || over ? 'disabled' : ''}>${Object.keys(plan).length ? 'Resolver turno' : 'Pasar turno'}</button>
+        <button class="btn big" id="ready" ${busy || over || waiting ? 'disabled' : ''}>${waiting ? 'Esperando a tu amigo…' : Object.keys(plan).length ? 'Resolver turno' : 'Pasar turno'}</button>
       </div>
       ${consoleHtml()}
-      ${over ? `<div class="overlay"><div class="poster ${state.winner === 0 ? 'win' : ''}">
-        <h2>${state.winner === 'draw' ? 'Empate' : state.winner === 0 ? '¡Ganaste!' : 'Perdiste'}</h2>
+      ${over ? `<div class="overlay"><div class="poster ${state.winner === me ? 'win' : ''}">
+        <h2>${state.winner === 'draw' ? 'Empate' : state.winner === me ? '¡Ganaste!' : 'Perdiste'}</h2>
         <p>La pelea duró ${state.turn} turnos.</p>
-        <div class="poster-btns"><button class="btn big" id="again">Revancha</button><button class="btn" id="change">Cambiar equipo</button><button class="btn ghost" id="menu">Menú</button></div>
+        <div class="poster-btns">${net
+          ? '<button class="btn big" id="change">Otra partida</button><button class="btn ghost" id="menu">Salir de la sala</button>'
+          : '<button class="btn big" id="again">Revancha</button><button class="btn" id="change">Cambiar equipo</button><button class="btn ghost" id="menu">Menú</button>'}</div>
         </div></div>` : ''}`;
 
     const body = document.getElementById('console-body');
     if (body) body.scrollTop = body.scrollHeight;
     document.getElementById('console-toggle').onclick = () => { consoleOpen = !consoleOpen; store.set('console', consoleOpen); renderBattle(); };
     document.getElementById('speed').onclick = () => { speed = (speed + 1) % SPEEDS.length; store.set('speed', speed); renderBattle(); };
-    document.getElementById('quit').onclick = () => { token++; busy = false; renderMenu(); };
+    document.getElementById('quit').onclick = () => { token++; busy = false; leaveNet(); renderMenu(); };
 
     app.querySelectorAll('.skill').forEach((b) => {
       const i = +b.dataset.h, k = +b.dataset.s;
-      const s = E.def(state.teams[0].heroes[i]).skills[k];
+      const s = E.def(state.teams[me].heroes[i]).skills[k];
       b.onmouseenter = () => { document.getElementById('info').innerHTML = `${icon(s)} <b>${esc(s.name)}</b> (${s.cost} de maná${s.cd ? ', espera ' + s.cd : ''}) — ${esc(s.desc)}`; };
       b.onclick = () => clickSkill(i, k);
     });
@@ -262,15 +294,15 @@
     }));
     document.getElementById('ready').onclick = endTurn;
     if (over) {
-      document.getElementById('again').onclick = startBattle;
+      if (!net) document.getElementById('again').onclick = startBattle;
       document.getElementById('change').onclick = renderSelect;
-      document.getElementById('menu').onclick = renderMenu;
+      document.getElementById('menu').onclick = () => { leaveNet(); renderMenu(); };
     }
   }
 
   function clickSkill(i, k) {
-    if (busy) return;
-    const s = E.def(state.teams[0].heroes[i]).skills[k];
+    if (frozen()) return;
+    const s = E.def(state.teams[me].heroes[i]).skills[k];
     // Tocar de nuevo el poder elegido lo cancela.
     if ((plan[i] && plan[i].skill === k) || (pending && pending.hero === i && pending.skill === k)) {
       delete plan[i]; pending = null;
@@ -291,14 +323,36 @@
 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-  async function endTurn() {
-    if (busy || state.winner !== null) return;
-    busy = true; pending = null;
+  function endTurn() {
+    if (frozen() || state.winner !== null) return;
     const mine = Object.values(plan);
-    const theirs = AI.plan(state, 1);
-    plan = {};
+    pending = null;
+    if (!net) return play(E.resolve(state, [mine, AI.plan(state, 1)]));
+    // Online: el anfitrión junta las dos jugadas y resuelve; el invitado manda la suya y espera.
+    net.waiting = true;
+    if (net.host) {
+      net.plans[0] = mine;
+      send({ type: 'locked' });
+      maybeResolve();
+    } else {
+      send({ type: 'plan', plan: mine });
+    }
+    if (net && net.waiting) { infoText = 'Jugada enviada. Esperando a tu amigo…'; renderBattle(); }
+  }
+
+  function maybeResolve() {
+    if (!net || !net.host || net.plans[0] === null || net.plans[1] === null) return;
+    const plans = net.plans;
+    net.plans = [null, null];
+    const steps = E.resolve(state, plans);
+    send({ type: 'turn', steps, state });
+    play(steps);
+  }
+
+  async function play(steps) {
+    busy = true; plan = {}; pending = null;
+    if (net) { net.waiting = false; net.theirLocked = false; }
     const my = token;
-    const steps = E.resolve(state, [mine, theirs]);
     for (const st of steps) {
       view = { teams: st.snap, rune: st.rune, turn: st.turn };
       logText = st.text;
@@ -323,7 +377,164 @@
     renderBattle();
   }
 
-  D.load().then(renderMenu).catch((e) => {
+  // ---------- Online: dos navegadores conectados directo entre sí (PeerJS) ----------
+  const PEER_SRC = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
+  const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ';
+  const peerId = (code) => 'arena-de-runas-sala-' + code;
+  const roomLink = (code) => location.origin + location.pathname + '#sala-' + code;
+  const send = (msg) => { try { if (net && net.conn && net.conn.open) net.conn.send(msg); } catch (e) { /* se cortó */ } };
+
+  function loadPeer() {
+    return new Promise((res, rej) => {
+      if (window.Peer) return res();
+      const el = document.createElement('script');
+      el.src = PEER_SRC;
+      el.onload = () => res();
+      el.onerror = () => rej(new Error('No se pudo cargar la conexión. Revisá internet y probá de nuevo.'));
+      document.head.appendChild(el);
+    });
+  }
+
+  function leaveNet() {
+    const old = net;
+    net = null; me = 0;
+    if (old) { try { old.peer.destroy(); } catch (e) { /* ya estaba cerrada */ } }
+    if (/^#sala-/i.test(location.hash)) { try { history.replaceState(null, '', location.pathname); } catch (e) { location.hash = ''; } }
+  }
+
+  function netFail(text) {
+    token++; busy = false;
+    leaveNet();
+    lobby = { status: text };
+    renderLobby();
+  }
+
+  function netError(err) {
+    const type = err && err.type;
+    netFail(type === 'peer-unavailable' ? 'No encontré esa sala. Revisá el código, o pedile a tu amigo que la cree de nuevo.'
+      : type === 'unavailable-id' ? 'Ese código de sala ya está en uso. Probá crear otra.'
+      : 'Se cortó la conexión. Probá de nuevo.');
+  }
+
+  async function hostRoom() {
+    lobby = { status: 'Creando sala…', busy: true };
+    renderLobby();
+    try { await loadPeer(); } catch (e) { return netFail(e.message); }
+    let code = '';
+    for (let k = 0; k < 4; k++) code += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
+    const peer = new window.Peer(peerId(code));
+    net = { peer, host: true, code, conn: null };
+    peer.on('open', () => { lobby = { code, status: 'Esperando a tu amigo…', busy: true }; if (screen === 'lobby') renderLobby(); });
+    peer.on('connection', (conn) => { if (net && !net.conn) wire(conn); else conn.close(); });
+    peer.on('error', netError);
+  }
+
+  async function joinRoom(code) {
+    code = String(code || '').trim().toUpperCase();
+    if (!/^[A-Z]{4}$/.test(code)) { lobby = { status: 'El código son 4 letras.' }; return renderLobby(); }
+    lobby = { status: `Entrando a la sala ${code}…`, busy: true };
+    renderLobby();
+    try { await loadPeer(); } catch (e) { return netFail(e.message); }
+    const peer = new window.Peer();
+    net = { peer, host: false, code, conn: null };
+    peer.on('open', () => wire(peer.connect(peerId(code), { reliable: true })));
+    peer.on('error', netError);
+  }
+
+  function wire(conn) {
+    net.conn = conn;
+    conn.on('open', () => {
+      me = net.host ? 0 : 1;
+      net.myPicks = null; net.theirPicks = null;
+      picks = [];
+      renderSelect();
+    });
+    conn.on('data', onData);
+    conn.on('close', () => { if (net && net.conn === conn) netFail('Tu amigo se desconectó.'); });
+    conn.on('error', netError);
+  }
+
+  const validPicks = (p) => Array.isArray(p) && p.length === 3 && new Set(p).size === 3 && p.every((id) => D.BY_ID[id]);
+
+  function maybeStart() {
+    if (!net || !net.host || !net.myPicks || !net.theirPicks) return;
+    state = E.newGame(net.myPicks, net.theirPicks);
+    send({ type: 'start', state });
+    beginBattle();
+  }
+
+  function onData(msg) {
+    if (!net || !msg || typeof msg !== 'object') return;
+    if (msg.type === 'picks' && validPicks(msg.picks)) {
+      net.theirPicks = msg.picks;
+      if (net.host) maybeStart();
+      if (screen === 'select') renderSelect();
+    } else if (msg.type === 'start' && !net.host) {
+      state = msg.state;
+      beginBattle();
+    } else if (msg.type === 'plan' && net.host && Array.isArray(msg.plan)) {
+      net.plans[1] = msg.plan;
+      net.theirLocked = true;
+      maybeResolve();
+      if (net && net.theirLocked && !busy && screen === 'battle') renderBattle();
+    } else if (msg.type === 'locked' && !net.host) {
+      net.theirLocked = true;
+      if (!busy && screen === 'battle') renderBattle();
+    } else if (msg.type === 'turn' && !net.host && Array.isArray(msg.steps)) {
+      state = msg.state;
+      play(msg.steps);
+    }
+  }
+
+  function renderLobby() {
+    screen = 'lobby';
+    app.className = 'screen-lobby';
+    const link = lobby.code ? roomLink(lobby.code) : '';
+    app.innerHTML = `
+      <header class="bar">
+        <button class="btn small ghost" id="back">← Menú</button>
+        <h2>Jugar con un amigo</h2>
+      </header>
+      ${lobby.code ? `
+        <section class="sheet room">
+          <p>Pasale este código o el enlace a tu amigo. Cuando entre, cada uno arma su equipo.</p>
+          <div class="code">${esc(lobby.code)}</div>
+          <div class="link-row"><input id="link" readonly value="${esc(link)}"><button class="btn small" id="copy">Copiar enlace</button></div>
+        </section>` : `
+        <div class="lobby">
+          <section class="sheet">
+            <h3>Crear sala</h3>
+            <p>Te da un código y un enlace para pasarle a tu amigo.</p>
+            <button class="btn" id="host" ${lobby.busy ? 'disabled' : ''}>Crear sala</button>
+          </section>
+          <section class="sheet">
+            <h3>Unirme</h3>
+            <p>Escribí el código de 4 letras que te pasó tu amigo.</p>
+            <div class="link-row"><input id="code" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters"><button class="btn" id="join" ${lobby.busy ? 'disabled' : ''}>Entrar</button></div>
+          </section>
+        </div>`}
+      ${lobby.status ? `<p class="status">${esc(lobby.status)}</p>` : ''}
+      <p class="note">Los dos navegadores se conectan directo entre sí; no hay cuentas ni se guarda nada. La sala dura mientras el que la creó tenga la página abierta.</p>`;
+    document.getElementById('back').onclick = () => { leaveNet(); renderMenu(); };
+    if (lobby.code) {
+      document.getElementById('link').onclick = (ev) => ev.target.select();
+      document.getElementById('copy').onclick = (ev) => {
+        const done = () => { ev.target.textContent = '¡Copiado!'; };
+        try { navigator.clipboard.writeText(link).then(done, () => document.getElementById('link').select()); } catch (e) { document.getElementById('link').select(); }
+      };
+    } else {
+      document.getElementById('host').onclick = hostRoom;
+      const go = () => joinRoom(document.getElementById('code').value);
+      document.getElementById('join').onclick = go;
+      document.getElementById('code').onkeydown = (ev) => { if (ev.key === 'Enter') go(); };
+    }
+  }
+
+  D.load().then(() => {
+    // Un enlace de invitación (#sala-ABCD) entra directo a la sala.
+    const m = location.hash.match(/^#sala-([a-z]{4})$/i);
+    if (m) joinRoom(m[1]); else renderMenu();
+  }).catch((e) => {
     app.innerHTML = `<div class="menu"><div class="logo"><span class="l1">Arena</span><span class="l2">de</span><span class="l3">Runas</span></div><p class="how"><b>No se pudo cargar el juego.</b><br>${esc(e.message)}</p></div>`;
   });
 })();

@@ -33,6 +33,8 @@
     return state;
   }
 
+  // Marca un nombre con su equipo: la pantalla le agrega "rival" si no es del que mira.
+  const tag = (t, name) => `\u27e6${t}|${name}\u27e7`;
   const snap = (state) => JSON.parse(JSON.stringify(state.teams));
   function push(state, steps, text, floats, src) {
     steps.push({ text, floats: floats || [], src: src || null, snap: snap(state), rune: state.rune, turn: state.turn });
@@ -147,7 +149,7 @@
       tgt = me.heroes[ti];
       if (!tgt || !tgt.alive) {
         me.mana = Math.min(D.MAX_MANA, me.mana + sk.cost);
-        push(state, steps, `${d.name} no puede usar ${sk.name}: su aliado ya cayó.`, []);
+        push(state, steps, `${tag(t, d.name)} no puede usar ${sk.name}: su aliado ya cayó.`, []);
         return;
       }
     } else if (sk.target === 'self') {
@@ -282,11 +284,9 @@
     }
 
     if (h.alive) h.uses[skillIdx] = usesBefore + 1;
-    const who = tgt && tgt !== h && (sk.target === 'enemy' || sk.target === 'ally') ? ` sobre ${def(tgt).name}` : '';
-    const side = t === 0 ? 'Tu ' : '';
-    const side2 = t === 0 ? '' : ' rival';
+    const who = tgt && tgt !== h && (sk.target === 'enemy' || sk.target === 'ally') ? ` sobre ${tag(tt, def(tgt).name)}` : '';
     const shout = sk.ulti && d.quote ? ` «${d.quote}»` : '';
-    push(state, steps, `${sk.icon} ${side}${d.name}${side2} usa ${sk.name}${who}.${shout}`, floats, { t, i });
+    push(state, steps, `${sk.icon} ${tag(t, d.name)} usa ${sk.name}${who}.${shout}`, floats, { t, i });
   }
 
   function checkWinner(state) {
@@ -336,14 +336,14 @@
       if (!h.alive) continue;
       if (h.status.stun) {
         h.status.stun = false;
-        push(state, steps, `💫 ${def(h).name}${s.t ? ' rival' : ''} está aturdido y pierde su acción.`, []);
+        push(state, steps, `💫 ${tag(s.t, def(h).name)} está aturdido y pierde su acción.`, []);
         continue;
       }
       if (!s.a) continue;
       if (s.a.skill > 0 && h.status.silence > 0) {
         const sk = def(h).skills[s.a.skill];
         state.teams[s.t].mana = Math.min(D.MAX_MANA, state.teams[s.t].mana + sk.cost);
-        push(state, steps, `🤐 ${def(h).name}${s.t ? ' rival' : ''} está silenciado y no puede usar ${sk.name}.`, []);
+        push(state, steps, `🤐 ${tag(s.t, def(h).name)} está silenciado y no puede usar ${sk.name}.`, []);
         continue;
       }
       cast(state, s.t, s.i, s.a.skill, s.a.target, rng, steps);
@@ -386,7 +386,7 @@
     }
 
     if (state.winner === null) startTurn(state, rng, steps);
-    else push(state, steps, state.winner === 'draw' ? 'Empate.' : state.winner === 0 ? '¡Ganaste!' : 'Perdiste.', []);
+    else push(state, steps, '\u27e6fin\u27e7', []);
     return steps;
   }
 

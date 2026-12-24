@@ -6,7 +6,8 @@ Prueba de concepto de un juego de peleas por turnos, 3 contra 3, en castellano. 
 
 Doble clic en `jugar.command`: levanta el juego y lo abre en el navegador. (Con doble clic en `index.html` no anda, porque el navegador no deja leer `heroes.json` desde un archivo suelto.)
 
-- Elegís 3 héroes de 6. El rival lo maneja la máquina.
+- Elegís 3 héroes de 9. El rival lo maneja la máquina, o un amigo en el modo online.
+- **Jugar con un amigo**: uno crea una sala y le pasa el código de 4 letras o el enlace al otro. Los dos navegadores se conectan directo entre sí con [PeerJS](https://peerjs.com); no hay servidor propio ni cuentas. El que crea la sala resuelve los turnos y le manda el resultado al otro.
 - **Turnos simultáneos**: elegís los poderes de tus héroes, tocás *Resolver turno* y las dos jugadas se resuelven juntas. No hay espera.
 - **Maná**: cada turno tu equipo gana 1 por héroe vivo (máximo 12). Cada héroe tiene 3 poderes y una ulti que cuesta 4 o 5.
 - **Runa al azar** cada turno, igual para los dos: más daño, más maná, cura, escudo o menos espera.
