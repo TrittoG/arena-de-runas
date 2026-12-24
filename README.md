@@ -10,6 +10,7 @@ Doble clic en `jugar.command`: levanta el juego y lo abre en el navegador. (Con 
 - **Jugar con un amigo**: uno crea una sala y le pasa el código de 4 letras o el enlace al otro. Los dos navegadores se conectan directo entre sí con [PeerJS](https://peerjs.com); no hay servidor propio ni cuentas. El que crea la sala resuelve los turnos y le manda el resultado al otro.
 - **Turnos simultáneos**: elegís los poderes de tus héroes, tocás *Resolver turno* y las dos jugadas se resuelven juntas. No hay espera.
 - **Maná**: cada turno tu equipo gana 1 por héroe vivo (máximo 12). Cada héroe tiene 3 poderes y una ulti que cuesta 4 o 5.
+- **El primer poder de cada héroe es gratis y flojo**; el maná es para los demás. Repetir el primero pierde contra quien usa todo (`node test/estrategias.js`), y `node test/poderes.js` mide cuánto aporta cada poder.
 - **Runa al azar** cada turno, igual para los dos: más daño, más maná, cura, escudo o menos espera.
 - Actúan primero los poderes rápidos y después los héroes con más velocidad.
 - Desde el turno 8 la arena se cierra y quema a todos, para que la pelea no se alargue.

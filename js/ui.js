@@ -55,6 +55,7 @@
         </div>
         ${howOpen ? `<ol class="how">
           <li><b>Armá un equipo de 3.</b> El rival lo maneja la máquina, o un amigo si jugás online.</li>
+          <li><b>El primer poder de cada héroe es gratis</b>; los otros cuestan maná y son los que deciden la pelea.</li>
           <li><b>Cada turno ganás maná</b>: 1 por cada héroe tuyo que siga en pie.</li>
           <li><b>Elegí un poder por héroe</b> y tocá <i>Resolver turno</i>. Las dos jugadas salen juntas.</li>
           <li><b>Primero los poderes rápidos</b>, después los héroes con más velocidad.</li>
@@ -91,7 +92,7 @@
       <ul class="moves">${f.skills.map((s) => `
         <li class="${s.ulti ? 'ulti' : ''}">
           <span class="move-ico">${icon(s)}</span>
-          <div><b>${esc(s.name)}</b> <span class="pill">${s.cost} maná</span>${s.cd ? ` <span class="pill grey">espera ${s.cd}</span>` : ''}${s.charge ? ' <span class="pill red">se carga 1 turno</span>' : ''}<br>${esc(s.desc)}</div>
+          <div><b>${esc(s.name)}</b> <span class="pill">${s.cost ? s.cost + ' maná' : 'gratis'}</span>${s.cd ? ` <span class="pill grey">espera ${s.cd}</span>` : ''}${s.charge ? ' <span class="pill red">se carga 1 turno</span>' : ''}<br>${esc(s.desc)}</div>
         </li>`).join('')}
       </ul>
       <p class="hint ${picked ? 'in' : ''}">${picked ? '✓ Está en tu equipo.' : picks.length >= 3 ? 'Equipo completo: sacá a alguien para sumarlo.' : 'Todavía no está en tu equipo.'}</p>`;
@@ -199,7 +200,7 @@
         const why = ok || sel ? '' : whyNot(h, d, k, mana);
         return `<button class="mv ${sk.ulti ? 'ulti' : ''} ${sel ? 'sel' : ''} ${ok || sel ? '' : 'off'}" data-h="${activeHero}" data-s="${k}">
           <span class="move-ico">${icon(sk)}</span>
-          <span><b>${esc(sk.name)}</b> <i class="pill">${sk.cost} maná</i>${sk.charge ? ' <i class="pill red">se carga</i>' : ''}${why ? ` <i class="pill grey">${why}</i>` : ''}<small>${esc(sk.desc)}</small></span>
+          <span><b>${esc(sk.name)}</b> <i class="pill">${sk.cost ? sk.cost + ' maná' : 'gratis'}</i>${sk.charge ? ' <i class="pill red">se carga</i>' : ''}${why ? ` <i class="pill grey">${why}</i>` : ''}<small>${esc(sk.desc)}</small></span>
         </button>`;
       }).join('')}
     </section>`;
@@ -353,7 +354,7 @@
     app.querySelectorAll('.skill').forEach((b) => {
       const i = +b.dataset.h, k = +b.dataset.s;
       const s = E.def(state.teams[me].heroes[i]).skills[k];
-      b.onmouseenter = () => { document.getElementById('info').innerHTML = `${icon(s)} <b>${esc(s.name)}</b> (${s.cost} de maná${s.cd ? ', espera ' + s.cd : ''}) — ${esc(s.desc)}`; };
+      b.onmouseenter = () => { document.getElementById('info').innerHTML = `${icon(s)} <b>${esc(s.name)}</b> (${s.cost ? s.cost + ' de maná' : 'gratis'}${s.cd ? ', espera ' + s.cd : ''}) — ${esc(s.desc)}`; };
       b.onclick = () => clickSkill(i, k);
     });
     if (isMobile()) {
