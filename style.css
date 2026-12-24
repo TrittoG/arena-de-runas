@@ -216,3 +216,46 @@ p.how { padding-left: 20px; }
 .tag.charge { background: var(--mustard); }
 .pill.red { background: var(--red); }
 .card.dead.targetable { opacity: .85; filter: none; }
+
+/* Arreglos para celular */
+.lobby > *, .select > *, .link-row > input { min-width: 0; }
+@media (max-width: 760px) {
+  #app { padding: 10px 10px 20px; }
+  .bar { gap: 8px; margin-bottom: 10px; }
+  .bar h2 { font-size: 18px; }
+  .btn.small { padding: 6px 9px; font-size: 10px; }
+  .turn { font-size: 13px; padding: 4px 9px; }
+  .rune { font-size: 13px; transform: none; }
+
+  /* Sala online: nada se sale de la pantalla */
+  .link-row { flex-wrap: wrap; }
+  .link-row input { flex: 1 1 100%; }
+  .link-row .btn { flex: 1; }
+  .code { letter-spacing: 6px; }
+
+  /* Selección: grilla de a cuatro y barra de equipo en una sola línea */
+  .select-help { font-size: 13px; margin-top: 0; }
+  .roster { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .tile { padding: 4px 4px 3px; border-width: 2px; border-radius: 9px; box-shadow: 2px 2px 0 var(--ink); }
+  .tile span { font-size: 8px; margin-top: 3px; }
+  .tile.focus { transform: none; box-shadow: 3px 3px 0 var(--ink); }
+  .check { width: 20px; height: 20px; top: -7px; right: -7px; font-size: 11px; }
+  .sheet { padding: 12px; }
+  .teambar { flex-wrap: nowrap; gap: 8px; padding: 8px 10px; bottom: 6px; }
+  .slots { gap: 8px; flex: 0 0 auto; }
+  .slot { width: 44px; height: 44px; font-size: 16px; border-width: 2px; }
+  .slot.full span { display: none; }
+  .slot .x { width: 17px; height: 17px; font-size: 8px; top: -6px; right: -6px; }
+  .teambar .btn.big { flex: 1; font-size: 14px; padding: 11px 8px; white-space: nowrap; }
+
+  /* Combate: el botón de resolver queda siempre a mano */
+  .announce { font-size: 14px; margin: 10px 0; padding: 9px 12px; min-height: 40px; }
+  .side-label { font-size: 11px; margin: 6px 2px; }
+  .gem { width: 9px; height: 9px; }
+  .mana { gap: 3px; }
+  .actions { position: sticky; bottom: 6px; z-index: 6; gap: 6px; background: var(--paper); border: 3px solid var(--ink); border-radius: 12px; padding: 8px; box-shadow: var(--shadow); }
+  .info { font-size: 12.5px; max-height: 4.4em; overflow-y: auto; min-height: 0; padding: 5px 8px; }
+  .actions .btn.big { font-size: 16px; padding: 10px; }
+  .console-body { max-height: 150px; }
+  .poster { padding: 20px 16px; }
+}
