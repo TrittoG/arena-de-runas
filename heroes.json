@@ -141,7 +141,7 @@
       "skills": [
         {"name":"Mordisco al Tobillo","icon":"🦴","cost":1,"cd":0,"target":"enemy","desc":"13 de daño. Cada vez que lo usa pega 3 más.","fx":[{"t":"dmg","on":"target","v":13,"stack":3}]},
         {"name":"Ladrido","icon":"📢","cost":1,"cd":2,"target":"enemy","desc":"6 de daño y asusta: el enemigo hace la mitad de daño este turno y el siguiente.","fx":[{"t":"dmg","on":"target","v":6},{"t":"weaken","on":"target","turns":2}]},
-        {"name":"Rabia","icon":"😤","cost":1,"cd":3,"prio":1,"target":"self","desc":"Rápido. Rulo paga 6 de su vida y hace +50% de daño este turno y el siguiente.","fx":[{"t":"hpCost","v":6},{"t":"buff","on":"self","turns":2}]},
+        {"name":"Rabia","icon":"😤","cost":1,"cd":3,"target":"self","desc":"Rulo paga 6 de su vida y hace +50% de daño durante sus próximos 2 turnos.","fx":[{"t":"hpCost","v":6},{"t":"buff","on":"self","turns":3}]},
         {"name":"Jauría Imaginaria","icon":"🐕","cost":5,"cd":4,"ulti":true,"target":"allEnemies","desc":"ULTI. 18 de daño a todos los enemigos y Rulo se cura lo que quitó.","fx":[{"t":"drain","on":"enemies","v":18}]}
       ]
     }
