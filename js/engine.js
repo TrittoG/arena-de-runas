@@ -238,7 +238,8 @@
             floats.push({ t: xt, i: xi, text: sk.name, kind: 'status' });
             break;
           case 'buff':
-            x.status.buff = Math.max(x.status.buff, fx.turns);
+            // Quien se potencia a sí mismo ya gastó su acción: ese turno no se le cuenta.
+            x.status.buff = Math.max(x.status.buff, fx.turns + (x === h ? 1 : 0));
             floats.push({ t: xt, i: xi, text: '+50% daño', kind: 'status' });
             break;
           case 'curse':

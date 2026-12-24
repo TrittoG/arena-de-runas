@@ -69,13 +69,37 @@
   }
 
   // ---------- Elección de equipo ----------
-  let picks = [], focus = null;
-  function renderSelect() {
-    picks = picks.filter((id) => D.BY_ID[id]);
-    if (!D.BY_ID[focus]) focus = D.HEROES[0].id;
+  let picks = [], focus = null, nudge = false;
+
+  // Ficha del personaje que se está mirando.
+  function sheetHtml() {
     const f = D.BY_ID[focus];
     const maxHp = Math.max(...D.HEROES.map((h) => h.hp)), maxSp = Math.max(...D.HEROES.map((h) => h.speed));
     const picked = picks.includes(focus);
+    return `
+      <div class="sheet-head">
+        ${portrait(f.id)}
+        <div>
+          <h3>${esc(f.name)}</h3>
+          <p class="title">${esc(f.title)}</p>
+          <div class="stat"><span>Vida</span><div class="meter"><i style="width:${(100 * f.hp) / maxHp}%"></i></div><b>${f.hp}</b></div>
+          <div class="stat"><span>Velocidad</span><div class="meter sp"><i style="width:${(100 * f.speed) / maxSp}%"></i></div><b>${f.speed}</b></div>
+        </div>
+      </div>
+      ${f.quote ? `<p class="quote">«${esc(f.quote)}»</p>` : ''}
+      ${f.bio ? `<p class="bio">${esc(f.bio)}</p>` : ''}
+      <ul class="moves">${f.skills.map((s) => `
+        <li class="${s.ulti ? 'ulti' : ''}">
+          <span class="move-ico">${icon(s)}</span>
+          <div><b>${esc(s.name)}</b> <span class="pill">${s.cost} maná</span>${s.cd ? ` <span class="pill grey">espera ${s.cd}</span>` : ''}<br>${esc(s.desc)}</div>
+        </li>`).join('')}
+      </ul>
+      <p class="hint ${picked ? 'in' : ''}">${picked ? '✓ Está en tu equipo.' : picks.length >= 3 ? 'Equipo completo: sacá a alguien para sumarlo.' : 'Todavía no está en tu equipo.'}</p>`;
+  }
+
+  function renderSelect() {
+    picks = picks.filter((id) => D.BY_ID[id]);
+    if (!D.BY_ID[focus]) focus = D.HEROES[0].id;
     screen = 'select';
     const waiting = !!(net && net.myPicks);
     app.className = 'screen-select';
@@ -86,49 +110,45 @@
         ${net ? `<span class="badge">Sala ${esc(net.code)}${net.theirPicks ? ' · tu amigo ya eligió' : ''}</span>` : ''}
         <span class="count">${picks.length}/3</span>
       </header>
+      <p class="select-help">Tocá un personaje para sumarlo; tocalo de nuevo para sacarlo.</p>
       <div class="select">
         <div class="roster">${D.HEROES.map((h) => `
-          <button class="tile ${h.id === focus ? 'focus' : ''} ${picks.includes(h.id) ? 'picked' : ''}" data-id="${h.id}">
+          <button class="tile ${h.id === focus ? 'focus' : ''} ${picks.includes(h.id) ? 'picked' : ''}" data-id="${h.id}" aria-pressed="${picks.includes(h.id)}">
             ${portrait(h.id)}<span>${esc(h.name)}</span>${picks.includes(h.id) ? '<i class="check">✓</i>' : ''}
           </button>`).join('')}
         </div>
-        <section class="sheet">
-          <div class="sheet-head">
-            ${portrait(f.id)}
-            <div>
-              <h3>${esc(f.name)}</h3>
-              <p class="title">${esc(f.title)}</p>
-              <div class="stat"><span>Vida</span><div class="meter"><i style="width:${(100 * f.hp) / maxHp}%"></i></div><b>${f.hp}</b></div>
-              <div class="stat"><span>Velocidad</span><div class="meter sp"><i style="width:${(100 * f.speed) / maxSp}%"></i></div><b>${f.speed}</b></div>
-            </div>
-          </div>
-          ${f.quote ? `<p class="quote">«${esc(f.quote)}»</p>` : ''}
-          ${f.bio ? `<p class="bio">${esc(f.bio)}</p>` : ''}
-          <ul class="moves">${f.skills.map((s) => `
-            <li class="${s.ulti ? 'ulti' : ''}">
-              <span class="move-ico">${icon(s)}</span>
-              <div><b>${esc(s.name)}</b> <span class="pill">${s.cost} maná</span>${s.cd ? ` <span class="pill grey">espera ${s.cd}</span>` : ''}<br>${esc(s.desc)}</div>
-            </li>`).join('')}
-          </ul>
-          <button class="btn ${picked ? 'ghost' : ''}" id="toggle" ${waiting || (!picked && picks.length >= 3) ? 'disabled' : ''}>
-            ${picked ? 'Sacar del equipo' : picks.length >= 3 ? 'Equipo completo' : 'Sumar al equipo'}</button>
-        </section>
+        <section class="sheet" id="sheet">${sheetHtml()}</section>
       </div>
-      <footer class="teambar">
+      <footer class="teambar ${nudge ? 'nudge' : ''}">
         <div class="slots">${[0, 1, 2].map((k) => picks[k]
-          ? `<button class="slot full" data-id="${picks[k]}" title="Sacar">${portrait(picks[k])}<span>${esc(D.BY_ID[picks[k]].name)}</span></button>`
+          ? `<button class="slot full" data-id="${picks[k]}" title="Sacar del equipo">${portrait(picks[k])}<span>${esc(D.BY_ID[picks[k]].name)}</span><i class="x">✕</i></button>`
           : '<div class="slot">?</div>').join('')}
         </div>
         <button class="btn small ghost" id="random" ${waiting ? 'disabled' : ''}>Al azar</button>
         <button class="btn big" id="go" ${picks.length === 3 && !waiting ? '' : 'disabled'}>${waiting ? 'Esperando a tu amigo…' : net ? '¡Listo!' : '¡A pelear!'}</button>
       </footer>`;
-    app.querySelectorAll('.tile').forEach((b) => (b.onclick = () => { focus = b.dataset.id; renderSelect(); }));
+    nudge = false;
+    app.querySelectorAll('.tile').forEach((b) => {
+      const id = b.dataset.id;
+      // Un toque suma o saca. Si el equipo está lleno, solo muestra la ficha y avisa.
+      b.onclick = () => {
+        focus = id;
+        if (!waiting) {
+          if (picks.includes(id)) picks = picks.filter((x) => x !== id);
+          else if (picks.length < 3) picks.push(id);
+          else nudge = true;
+        }
+        renderSelect();
+      };
+      // Con mouse, pasar por arriba muestra la ficha sin tocar el equipo.
+      b.onmouseenter = () => {
+        if (focus === id) return;
+        focus = id;
+        app.querySelectorAll('.tile').forEach((t) => t.classList.toggle('focus', t.dataset.id === id));
+        document.getElementById('sheet').innerHTML = sheetHtml();
+      };
+    });
     app.querySelectorAll('.slot.full').forEach((b) => (b.onclick = () => { if (waiting) return; picks = picks.filter((x) => x !== b.dataset.id); renderSelect(); }));
-    document.getElementById('toggle').onclick = () => {
-      if (picks.includes(focus)) picks = picks.filter((x) => x !== focus);
-      else if (picks.length < 3) picks.push(focus);
-      renderSelect();
-    };
     document.getElementById('random').onclick = () => { picks = shuffled(D.HEROES.map((h) => h.id)).slice(0, 3); renderSelect(); };
     document.getElementById('back').onclick = () => { leaveNet(); renderMenu(); };
     document.getElementById('go').onclick = () => {

@@ -198,3 +198,16 @@ p.how { padding-left: 20px; }
 .status { font-family: var(--display); font-size: 15px; text-align: center; background: var(--ink); color: var(--mustard); border-radius: 10px; padding: 10px 14px; margin: 18px 0 0; transform: rotate(-.5deg); }
 .note { text-align: center; color: #5b5546; font-size: 13px; margin-top: 16px; }
 @media (max-width: 760px) { .lobby { grid-template-columns: 1fr; } }
+
+/* Selección de un toque */
+.select-help { margin: -6px 0 12px; font-weight: 600; color: #5b5546; }
+.hint { margin: 0; font-weight: 800; color: #8a8372; }
+.hint.in { color: var(--teal); }
+.slot.full { cursor: pointer; }
+.slot .x { position: absolute; top: -8px; right: -8px; width: 20px; height: 20px; border-radius: 50%; background: var(--red); color: var(--cream); border: 2px solid var(--cream); font-style: normal; font-size: 10px; font-weight: 800; display: grid; place-items: center; }
+.teambar.nudge { animation: nudge .35s; }
+@keyframes nudge { 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }
+/* Con 9 personajes la grilla va de a tres para que entre sin scrollear */
+.select { grid-template-columns: 330px 1fr; }
+.roster { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+@media (max-width: 760px) { .select { grid-template-columns: 1fr; } }

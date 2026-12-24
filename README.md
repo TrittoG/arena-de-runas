@@ -90,6 +90,6 @@ Extras opcionales de `dmg` (y `drain`, salvo los dos últimos):
 | `splash` | Daño a los demás enemigos. |
 | `executeBelow` | Si el objetivo queda con ese porcentaje de vida o menos, muere. |
 
-Los efectos con `turns` cuentan el turno en que se aplican: `turns: 2` es este turno y el siguiente.
+Los efectos con `turns` cuentan el turno en que se aplican: `turns: 2` es este turno y el siguiente. La excepción es `buff` sobre quien lo usa: como ese héroe ya gastó su acción, el turno en que lo tira no se cuenta.
 
 Después de cambiar números conviene correr `node test/simular.js 3000` para ver cómo quedó el balance.
