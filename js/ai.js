@@ -49,6 +49,16 @@
     for (const fx of sk.fx) {
       if (fx.t === 'manaSteal') { total += foe.mana > 0 ? 10 : 0; continue; }
       if (fx.t === 'manaOnKill') continue;
+      if (fx.t === 'revive') { total += 50; continue; }
+      if (fx.t === 'manaGain') { total += fx.v * 6; continue; }
+      if (fx.on === 'random') {
+        let v = E.dmgBase(fx, src, foe.heroes.find((x) => x.alive) || src, skillIdx) * (fx.hits || 1);
+        if (src.status.weaken > 0) v *= 0.5;
+        if (src.status.buff > 0) v *= 1.5;
+        if (state.rune === 'poder') v *= 1.25;
+        total += v * 0.9;
+        continue;
+      }
       if (fx.t === 'hpCost') { total -= src.hp > fx.v * 2 ? fx.v * 0.4 : 30; continue; }
       let list = [];
       if (fx.on === 'target') list = [sk.target === 'enemy' ? foe.heroes[targetIdx] : me.heroes[targetIdx]];
@@ -58,6 +68,7 @@
       const others = foe.heroes.filter((x) => x.alive).length - 1;
       for (const x of list) if (x && x.alive) total += scoreFx(state, fx, src, x, skillIdx, others);
     }
+    if (sk.charge) total = total * 0.75 + (sk.chargeShield || 0) * 0.3; // tarda un turno y se puede cortar
     return total - sk.cost * 4;
   }
 
@@ -77,6 +88,7 @@
         let targets = [null];
         if (sk.target === 'enemy') targets = foe.heroes.map((h, k) => k).filter((k) => foe.heroes[k].alive);
         if (sk.target === 'ally') targets = me.heroes.map((h, k) => k).filter((k) => me.heroes[k].alive);
+        if (sk.target === 'fallen') targets = me.heroes.map((h, k) => k).filter((k) => !me.heroes[k].alive);
         for (const k of targets) {
           const score = scoreSkill(state, t, i, sk, k === null ? i : k, s) + rng() * 8;
           if (score > best.score) best = { score, action: { hero: i, skill: s, target: k === null ? null : { idx: k } } };

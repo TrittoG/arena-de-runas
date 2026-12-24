@@ -11,16 +11,16 @@
     { id: 'escudo', name: 'Runa de Escudo', icon: '🔰', desc: 'Todos los héroes vivos ganan 10 de escudo.' },
   ];
 
-  const TARGETS = ['enemy', 'ally', 'self', 'allEnemies', 'allAllies'];
-  const ON = ['target', 'self', 'enemies', 'allies'];
-  const NO_ON = ['manaSteal', 'manaOnKill', 'hpCost'];
+  const TARGETS = ['enemy', 'ally', 'self', 'allEnemies', 'allAllies', 'fallen'];
+  const ON = ['target', 'self', 'enemies', 'allies', 'random'];
+  const NO_ON = ['manaSteal', 'manaOnKill', 'hpCost', 'manaGain', 'revive'];
   const BONUS_IF = ['dot', 'stun', 'curse', 'silence', 'weaken'];
   // Tipo de efecto -> números que necesita.
   const FX = {
     dmg: ['v'], drain: ['v'], heal: ['v'], shield: ['v'], dot: ['v', 'turns'], buff: ['turns'], curse: ['turns'],
     stun: [], invul: [], cleanse: [], manaSteal: ['v'], manaOnKill: ['v'],
     silence: ['turns'], weaken: ['turns'], taunt: [], reflect: ['v', 'turns'], bomb: ['v', 'turns'], regen: ['v', 'turns'],
-    hpCost: ['v'], manaBurn: ['v', 'dmgPer'],
+    hpCost: ['v'], manaBurn: ['v', 'dmgPer'], revive: ['v'], manaGain: ['v'],
   };
 
   const DATA = { HEROES: [], RUNES, BY_ID: {}, MAX_MANA: 12, FATIGUE_FROM: 8, FATIGUE_STEP: 5 };
@@ -52,6 +52,8 @@
           if (!FX[fx.t]) fail(`${ws}: efecto "${fx.t}" desconocido. Valen: ${Object.keys(FX).join(', ')}.`);
           if (!NO_ON.includes(fx.t) && !ON.includes(fx.on)) fail(`${ws}: en el efecto "${fx.t}", "on" tiene que ser uno de: ${ON.join(', ')}.`);
           if (fx.on === 'target' && (s.target === 'allEnemies' || s.target === 'allAllies')) fail(`${ws}: el efecto "${fx.t}" va sobre "target" pero el poder no elige a nadie.`);
+          if (fx.on === 'random' && fx.t !== 'dmg') fail(`${ws}: "on": "random" solo vale para el efecto "dmg".`);
+          if (fx.t === 'revive' && s.target !== 'fallen') fail(`${ws}: el efecto "revive" necesita "target": "fallen".`);
           if (fx.bonusIf && !BONUS_IF.includes(fx.bonusIf)) fail(`${ws}: "bonusIf" tiene que ser uno de: ${BONUS_IF.join(', ')}.`);
           FX[fx.t].forEach((key) => { if (!isNum(fx[key])) fail(`${ws}: al efecto "${fx.t}" le falta el número "${key}".`); });
         });

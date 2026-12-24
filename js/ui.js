@@ -91,7 +91,7 @@
       <ul class="moves">${f.skills.map((s) => `
         <li class="${s.ulti ? 'ulti' : ''}">
           <span class="move-ico">${icon(s)}</span>
-          <div><b>${esc(s.name)}</b> <span class="pill">${s.cost} maná</span>${s.cd ? ` <span class="pill grey">espera ${s.cd}</span>` : ''}<br>${esc(s.desc)}</div>
+          <div><b>${esc(s.name)}</b> <span class="pill">${s.cost} maná</span>${s.cd ? ` <span class="pill grey">espera ${s.cd}</span>` : ''}${s.charge ? ' <span class="pill red">se carga 1 turno</span>' : ''}<br>${esc(s.desc)}</div>
         </li>`).join('')}
       </ul>
       <p class="hint ${picked ? 'in' : ''}">${picked ? '✓ Está en tu equipo.' : picks.length >= 3 ? 'Equipo completo: sacá a alguien para sumarlo.' : 'Todavía no está en tu equipo.'}</p>`;
@@ -197,6 +197,7 @@
 
   function tags(h) {
     const out = [];
+    if (h.charging) out.push(`<span class="tag charge">⏳ ${esc(E.def(h).skills[h.charging.skill].name)}</span>`);
     if (h.shield) out.push(`<span class="tag good">🛡️ ${h.shield}</span>`);
     if (h.status.stun) out.push('<span class="tag bad">💫 Aturdido</span>');
     if (h.status.invul) out.push('<span class="tag good">💨 Esquiva</span>');
@@ -222,10 +223,11 @@
     const d = E.def(h);
     const pct = Math.max(0, (100 * h.hp) / h.maxHp);
     let cls = h.alive ? '' : 'dead';
-    if (pending && h.alive && !frozen()) {
+    if (pending && !frozen()) {
       const sk = E.def(state.teams[me].heroes[pending.hero]).skills[pending.skill];
-      if (sk.target === 'enemy' && t !== me) cls += ' targetable';
-      if (sk.target === 'ally' && t === me) cls += ' targetable ally';
+      if (sk.target === 'enemy' && t !== me && h.alive) cls += ' targetable';
+      if (sk.target === 'ally' && t === me && h.alive) cls += ' targetable ally';
+      if (sk.target === 'fallen' && t === me && !h.alive) cls += ' targetable ally';
     }
     if (acting && acting.t === t && acting.i === i) cls += ' acting';
     let extra = '';
@@ -238,7 +240,7 @@
         return `<button class="skill ${s.ulti ? 'ulti' : ''} ${sel ? 'sel' : ''}" data-h="${i}" data-s="${k}" ${ok || sel ? '' : 'disabled'} title="${esc(s.name)}: ${esc(s.desc)}">
           <span class="skill-ico">${icon(s)}</span><small>${s.cost}</small>${h.alive && h.cds[k] > 0 ? `<span class="cd">${h.cds[k]}</span>` : ''}</button>`;
       }).join('')}</div>
-      <div class="choice ${a ? '' : 'none'}">${!h.alive ? 'Fuera de combate' : h.status.stun ? '💫 Aturdido: pierde el turno' : a ? '▶ ' + esc(d.skills[a.skill].name) + (a.target ? ' → ' + esc(targetName(d.skills[a.skill], a.target.idx)) : '') : h.status.silence ? '🤐 Silenciado: solo el primer poder' : 'Sin acción'}</div>`;
+      <div class="choice ${a ? '' : 'none'}">${!h.alive ? 'Fuera de combate' : h.status.stun ? '💫 Aturdido: pierde el turno' : h.charging ? '⏳ Suelta ' + esc(d.skills[h.charging.skill].name) + ' este turno' : a ? '▶ ' + esc(d.skills[a.skill].name) + (a.target ? ' → ' + esc(targetName(d.skills[a.skill], a.target.idx)) : '') : h.status.silence ? '🤐 Silenciado: solo el primer poder' : 'Sin acción'}</div>`;
     }
     return `<div class="card ${t !== me ? 'foe' : 'mine'} ${cls}" id="card-${t}-${i}" data-t="${t}" data-i="${i}">
       <div class="card-head">${portrait(h.id)}
@@ -330,9 +332,9 @@
       return renderBattle();
     }
     delete plan[i];
-    if (s.target === 'enemy' || s.target === 'ally') {
+    if (s.target === 'enemy' || s.target === 'ally' || s.target === 'fallen') {
       pending = { hero: i, skill: k };
-      infoText = `${icon(s)} <b>${esc(s.name)}</b> — elegí ${s.target === 'enemy' ? 'un enemigo' : 'un aliado'}. ${esc(s.desc)}`;
+      infoText = `${icon(s)} <b>${esc(s.name)}</b> — elegí ${s.target === 'enemy' ? 'un enemigo' : s.target === 'fallen' ? 'un aliado caído' : 'un aliado'}. ${esc(s.desc)}`;
     } else {
       pending = null;
       plan[i] = { hero: i, skill: k, target: null };

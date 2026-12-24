@@ -211,3 +211,8 @@ p.how { padding-left: 20px; }
 .select { grid-template-columns: 330px 1fr; }
 .roster { grid-template-columns: repeat(3, 1fr); gap: 10px; }
 @media (max-width: 760px) { .select { grid-template-columns: 1fr; } }
+
+/* Mecánicas nuevas */
+.tag.charge { background: var(--mustard); }
+.pill.red { background: var(--red); }
+.card.dead.targetable { opacity: .85; filter: none; }

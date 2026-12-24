@@ -17,6 +17,7 @@
       id, hp: d.hp, maxHp: d.hp, shield: 0, shieldTurns: 0, alive: true,
       cds: d.skills.map(() => 0),
       uses: d.skills.map(() => 0),
+      charging: null, // { skill, target } mientras carga un poder
       status: blankStatus(),
     };
   }
@@ -71,6 +72,7 @@
     h.hp = 0;
     h.shield = 0;
     h.status = blankStatus();
+    h.charging = null;
     floats.push({ t, i, text: 'K.O.', kind: 'ko' });
   }
 
@@ -108,8 +110,10 @@
   const hasStatus = (x, name) => (name === 'dot' ? x.status.dots.length > 0 : !!x.status[name]);
 
   // Daño base de un efecto antes de multiplicadores (lo usa también el rival para decidir).
-  function dmgBase(fx, src, x, skillIdx) {
+  // Sin rng (el rival calculando) un daño al azar vale su promedio.
+  function dmgBase(fx, src, x, skillIdx, rng) {
     let v = fx.v;
+    if (fx.vMax) v = rng ? fx.v + Math.floor(rng() * (fx.vMax - fx.v + 1)) : (fx.v + fx.vMax) / 2;
     if (fx.lowBonus && x.hp <= x.maxHp / 2) v += fx.lowBonus;
     if (fx.perMissing) v += ((x.maxHp - x.hp) * fx.perMissing) / 100;
     if (fx.bonusIf && hasStatus(x, fx.bonusIf)) v += fx.bonus || 0;
@@ -124,7 +128,7 @@
     if (real > 0) floats.push({ t, i, text: '+' + real, kind: 'heal' });
   }
 
-  function cast(state, t, i, skillIdx, target, rng, steps) {
+  function cast(state, t, i, skillIdx, target, rng, steps, release) {
     const me = state.teams[t], foe = state.teams[1 - t];
     const h = me.heroes[i];
     const d = def(h), sk = d.skills[skillIdx];
@@ -152,8 +156,29 @@
         push(state, steps, `${tag(t, d.name)} no puede usar ${sk.name}: su aliado ya cayó.`, []);
         return;
       }
+    } else if (sk.target === 'fallen') {
+      ti = target ? target.idx : -1;
+      tgt = me.heroes[ti];
+      if (!tgt || tgt.alive) {
+        if (!release) me.mana = Math.min(D.MAX_MANA, me.mana + sk.cost);
+        push(state, steps, `${tag(t, d.name)} no puede usar ${sk.name}: no hay a quién levantar.`, []);
+        return;
+      }
     } else if (sk.target === 'self') {
       tgt = h;
+    }
+
+    // Poder que se carga: este turno solo se prepara y sale solo en el turno siguiente.
+    if (sk.charge && !release) {
+      h.charging = { skill: skillIdx, target: target || null };
+      const fl = [{ t, i, text: '⏳ Carga', kind: 'status' }];
+      if (sk.chargeShield) {
+        h.shield += sk.chargeShield;
+        h.shieldTurns = 2;
+        fl.push({ t, i, text: '🛡️+' + sk.chargeShield, kind: 'shield' });
+      }
+      push(state, steps, `⏳ ${tag(t, d.name)} empieza a cargar ${sk.name}.`, fl, { t, i });
+      return;
     }
 
     h.cds[skillIdx] = sk.cd + 1; // baja 1 al final de este mismo turno
@@ -162,6 +187,31 @@
     let killed = false;
 
     for (const fx of sk.fx) {
+      if (fx.t === 'revive') {
+        if (tgt && !tgt.alive) {
+          tgt.alive = true;
+          tgt.hp = Math.min(tgt.maxHp, fx.v);
+          tgt.status = blankStatus();
+          floats.push({ t: tt, i: ti, text: '¡De pie! +' + tgt.hp, kind: 'heal' });
+        }
+        continue;
+      }
+      if (fx.t === 'manaGain') {
+        me.mana = Math.min(D.MAX_MANA, me.mana + fx.v);
+        floats.push({ t, i, text: '🔷+' + fx.v, kind: 'mana' });
+        continue;
+      }
+      if (fx.on === 'random') {
+        // Varios golpes, cada uno a un enemigo vivo elegido al azar.
+        for (let n = 0; n < (fx.hits || 1); n++) {
+          const opts = foe.heroes.map((x, k) => k).filter((k) => foe.heroes[k].alive);
+          if (!opts.length || !h.alive) break;
+          const k = opts[Math.floor(rng() * opts.length)];
+          damage(state, h, foe.heroes[k], 1 - t, k, dmgBase(fx, h, foe.heroes[k], skillIdx, rng), floats, { t, i });
+          if (!foe.heroes[k].alive) killed = true;
+        }
+        continue;
+      }
       let list = [];
       if (fx.on === 'target') list = [[tgt, tt, ti]];
       else if (fx.on === 'self') list = [[h, t, i]];
@@ -193,7 +243,7 @@
       for (const [x, xt, xi] of list) {
         switch (fx.t) {
           case 'dmg': {
-            damage(state, h, x, xt, xi, dmgBase(fx, h, x, skillIdx), floats, { t, i });
+            damage(state, h, x, xt, xi, dmgBase(fx, h, x, skillIdx, rng), floats, { t, i });
             if (x.alive && fx.executeBelow && x.hp <= (x.maxHp * fx.executeBelow) / 100 && !x.status.invul) {
               floats.push({ t: xt, i: xi, text: 'Rematado', kind: 'status' });
               kill(x, xt, xi, floats);
@@ -214,7 +264,7 @@
             break;
           }
           case 'drain': {
-            const got = damage(state, h, x, xt, xi, dmgBase(fx, h, x, skillIdx), floats, { t, i });
+            const got = damage(state, h, x, xt, xi, dmgBase(fx, h, x, skillIdx, rng), floats, { t, i });
             if (!x.alive) killed = true;
             if (got > 0) heal(h, t, i, got, floats);
             break;
@@ -285,7 +335,7 @@
     }
 
     if (h.alive) h.uses[skillIdx] = usesBefore + 1;
-    const who = tgt && tgt !== h && (sk.target === 'enemy' || sk.target === 'ally') ? ` sobre ${tag(tt, def(tgt).name)}` : '';
+    const who = tgt && tgt !== h && (sk.target === 'enemy' || sk.target === 'ally' || sk.target === 'fallen') ? ` sobre ${tag(tt, def(tgt).name)}` : '';
     const shout = sk.ulti && d.quote ? ` «${d.quote}»` : '';
     push(state, steps, `${sk.icon} ${tag(t, d.name)} usa ${sk.name}${who}.${shout}`, floats, { t, i });
   }
@@ -301,8 +351,9 @@
   // ¿Puede este héroe usar este poder con este maná?
   function canUse(state, t, i, s, mana) {
     const h = state.teams[t].heroes[i];
-    if (!h || !h.alive || h.status.stun) return false;
+    if (!h || !h.alive || h.status.stun || h.charging) return false;
     const sk = def(h).skills[s];
+    if (sk && sk.target === 'fallen' && !state.teams[t].heroes.some((x) => !x.alive)) return false;
     if (s > 0 && h.status.silence > 0) return false; // silenciado: solo el primer poder
     return !!sk && h.cds[s] === 0 && sk.cost <= mana;
   }
@@ -324,7 +375,8 @@
       team.mana = mana;
       team.heroes.forEach((h, i) => {
         if (!h.alive) return;
-        const a = byHero[i] || null;
+        // Quien está cargando suelta su poder este turno, sin elegir ni pagar de nuevo.
+        const a = h.charging ? { hero: i, skill: h.charging.skill, target: h.charging.target, release: true } : byHero[i] || null;
         slots.push({ t, i, a, prio: a ? def(h).skills[a.skill].prio || 0 : 0, speed: def(h).speed, r: rng() });
       });
     });
@@ -337,17 +389,21 @@
       if (!h.alive) continue;
       if (h.status.stun) {
         h.status.stun = false;
-        push(state, steps, `💫 ${tag(s.t, def(h).name)} está aturdido y pierde su acción.`, []);
+        const lost = h.charging ? ` y pierde la carga de ${def(h).skills[h.charging.skill].name}` : ' y pierde su acción';
+        h.charging = null;
+        push(state, steps, `💫 ${tag(s.t, def(h).name)} está aturdido${lost}.`, []);
         continue;
       }
       if (!s.a) continue;
       if (s.a.skill > 0 && h.status.silence > 0) {
         const sk = def(h).skills[s.a.skill];
-        state.teams[s.t].mana = Math.min(D.MAX_MANA, state.teams[s.t].mana + sk.cost);
+        if (!s.a.release) state.teams[s.t].mana = Math.min(D.MAX_MANA, state.teams[s.t].mana + sk.cost);
+        h.charging = null;
         push(state, steps, `🤐 ${tag(s.t, def(h).name)} está silenciado y no puede usar ${sk.name}.`, []);
         continue;
       }
-      cast(state, s.t, s.i, s.a.skill, s.a.target, rng, steps);
+      h.charging = null;
+      cast(state, s.t, s.i, s.a.skill, s.a.target, rng, steps, !!s.a.release);
       checkWinner(state);
     }
 

@@ -85,4 +85,32 @@ window.RETRATOS = {
     '<ellipse cx="50" cy="60" rx="6.500" ry="4.800" fill="#1d1b16"/>' +
     '<path d="M50 65v6M42 72q8 6 16 0" stroke="#1d1b16" stroke-width="2.200" fill="none" stroke-linecap="round"/>' +
     '<path d="M46.500 75q3.500 9 7 0z" fill="#f28482"/>',
+  bufo:
+    '<ellipse cx="50" cy="63" rx="35" ry="27" fill="#6fbf3a"/>' +
+    '<circle cx="31" cy="36" r="13" fill="#6fbf3a"/><circle cx="69" cy="36" r="13" fill="#6fbf3a"/>' +
+    '<circle cx="31" cy="36" r="8" fill="#fff"/><circle cx="69" cy="36" r="8" fill="#fff"/>' +
+    '<circle cx="32.500" cy="37" r="3.800" fill="#1d1b16"/><circle cx="67.500" cy="37" r="3.800" fill="#1d1b16"/>' +
+    '<ellipse cx="50" cy="75" rx="25" ry="13" fill="#d9f0a3"/>' +
+    '<path d="M22 60q28 15 56 0" stroke="#2f5d12" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+    '<circle cx="20" cy="64" r="4.500" fill="#f28482" opacity=".65"/><circle cx="80" cy="64" r="4.500" fill="#f28482" opacity=".65"/>' +
+    '<g fill="#4f9a25"><circle cx="41" cy="50" r="2.600"/><circle cx="60" cy="48" r="3.200"/><circle cx="50" cy="44" r="2"/></g>',
+  lazaro:
+    '<path d="M24 72q26 24 52 0l5 30H19z" fill="#f4a261"/><path d="M32 82l6 8 6-8 6 8 6-8 6 8 6-8" stroke="#e76f51" stroke-width="2.500" fill="none"/>' +
+    '<path d="M33 30q-3-15 8-12q0-10 9-8q7-8 12 2q9 0 5 15z" fill="#d62828"/>' +
+    '<ellipse cx="50" cy="52" rx="24" ry="27" fill="#fff4e0"/>' +
+    '<path d="M32 39l11 4M68 39l-11 4" stroke="#1d1b16" stroke-width="2.800" stroke-linecap="round"/>' +
+    '<circle cx="40" cy="48" r="4" fill="#1d1b16"/><circle cx="60" cy="48" r="4" fill="#1d1b16"/>' +
+    '<circle cx="41.200" cy="46.800" r="1.200" fill="#fff"/><circle cx="61.200" cy="46.800" r="1.200" fill="#fff"/>' +
+    '<path d="M45 72q5 13 10 0z" fill="#d62828"/>' +
+    '<path d="M41 57h18l-9 14z" fill="#f77f00" stroke="#1d1b16" stroke-width="1.500" stroke-linejoin="round"/>',
+  timba:
+    '<path d="M23 42l2-24 19 13zM77 42l-2-24-19 13z" fill="#7d8597"/><path d="M28 35l1-10 8 6zM72 35l-1-10-8 6z" fill="#2b2d3a"/>' +
+    '<ellipse cx="50" cy="58" rx="31" ry="27" fill="#9aa1b3"/>' +
+    '<path d="M20 54q13-11 25-2q5 3 10 0q12-9 25 2q-4 15-21 12q-4-4-9-4t-9 4q-17 3-21-12z" fill="#2b2d3a"/>' +
+    '<circle cx="36" cy="55" r="5.500" fill="#fff"/><circle cx="64" cy="55" r="5.500" fill="#fff"/>' +
+    '<circle cx="37.500" cy="56" r="2.700" fill="#1d1b16"/><circle cx="62.500" cy="56" r="2.700" fill="#1d1b16"/>' +
+    '<ellipse cx="50" cy="72" rx="13" ry="10" fill="#f1f1f4"/>' +
+    '<ellipse cx="50" cy="67" rx="4.500" ry="3.200" fill="#1d1b16"/>' +
+    '<path d="M42 74q8 7 16 0" stroke="#1d1b16" stroke-width="2.200" fill="none" stroke-linecap="round"/>' +
+    '<path d="M20 40q30-20 60 0q-30-7-60 0z" fill="#2a9d8f"/><path d="M20 40q30-9 60 0" stroke="#1d6f66" stroke-width="3" fill="none" stroke-linecap="round"/>',
 };

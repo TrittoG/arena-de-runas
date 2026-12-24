@@ -6,7 +6,7 @@ Prueba de concepto de un juego de peleas por turnos, 3 contra 3, en castellano. 
 
 Doble clic en `jugar.command`: levanta el juego y lo abre en el navegador. (Con doble clic en `index.html` no anda, porque el navegador no deja leer `heroes.json` desde un archivo suelto.)
 
-- Elegís 3 héroes de 9. El rival lo maneja la máquina, o un amigo en el modo online.
+- Elegís 3 héroes de 12. El rival lo maneja la máquina, o un amigo en el modo online.
 - **Jugar con un amigo**: uno crea una sala y le pasa el código de 4 letras o el enlace al otro. Los dos navegadores se conectan directo entre sí con [PeerJS](https://peerjs.com); no hay servidor propio ni cuentas. El que crea la sala resuelve los turnos y le manda el resultado al otro.
 - **Turnos simultáneos**: elegís los poderes de tus héroes, tocás *Resolver turno* y las dos jugadas se resuelven juntas. No hay espera.
 - **Maná**: cada turno tu equipo gana 1 por héroe vivo (máximo 12). Cada héroe tiene 3 poderes y una ulti que cuesta 4 o 5.
@@ -51,10 +51,11 @@ Cada poder:
 | `cost`, `cd` | Maná que cuesta y turnos de espera. |
 | `ulti` | `true` para marcarlo como ulti (solo cambia el color). |
 | `prio` | Opcional. 1 o 2 hace que salga antes que los poderes normales. |
-| `target` | A quién se apunta: `enemy`, `ally`, `self`, `allEnemies`, `allAllies`. |
+| `target` | A quién se apunta: `enemy`, `ally`, `self`, `allEnemies`, `allAllies`, `fallen` (un aliado caído). |
+| `charge` | Opcional. `true` hace que el poder se cargue: el héroe lo prepara este turno y sale solo en el siguiente. Si lo aturden antes, lo pierde. `chargeShield` le da ese escudo mientras carga. |
 | `fx` | Lista de efectos, en orden. |
 
-Cada efecto tiene `t` (tipo) y `on` (sobre quién: `target`, `self`, `enemies`, `allies`):
+Cada efecto tiene `t` (tipo) y `on` (sobre quién: `target`, `self`, `enemies`, `allies`, o `random` para golpes de `dmg` a enemigos al azar, con `hits` como cantidad de golpes):
 
 | `t` | Hace | Números |
 |---|---|---|
@@ -78,6 +79,8 @@ Cada efecto tiene `t` (tipo) y `on` (sobre quién: `target`, `self`, `enemies`, 
 | `regen` | Cura por turno. | `v`, `turns` |
 | `manaBurn` | Quema hasta `v` de maná del rival y hace `dmgPer` de daño por cada uno. | `v`, `dmgPer` |
 | `hpCost` | Quien lo usa paga vida (nunca lo mata; sin `on`). | `v` |
+| `revive` | Levanta al aliado caído elegido con `v` de vida (sin `on`; necesita `target: "fallen"`). | `v` |
+| `manaGain` | Da maná al equipo (sin `on`). | `v` |
 
 Extras opcionales de `dmg` (y `drain`, salvo los dos últimos):
 
@@ -89,6 +92,7 @@ Extras opcionales de `dmg` (y `drain`, salvo los dos últimos):
 | `stack` | Daño extra por cada vez que el héroe ya usó ese poder. |
 | `splash` | Daño a los demás enemigos. |
 | `executeBelow` | Si el objetivo queda con ese porcentaje de vida o menos, muere. |
+| `vMax` | El daño sale al azar entre `v` y `vMax`. |
 
 Los efectos con `turns` cuentan el turno en que se aplican: `turns: 2` es este turno y el siguiente. La excepción es `buff` sobre quien lo usa: como ese héroe ya gastó su acción, el turno en que lo tira no se cuenta.
 
