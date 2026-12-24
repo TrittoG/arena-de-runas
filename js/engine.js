@@ -29,6 +29,7 @@
       teams: [picks0, picks1].map((p) => ({ mana: 0, heroes: p.map(newHero) })),
     };
     const steps = [];
+    cur = state;
     startTurn(state, rng, steps);
     state.intro = steps;
     return state;
@@ -45,35 +46,83 @@
     state.turn++;
     const rune = D.RUNES[Math.floor(rng() * D.RUNES.length)];
     state.rune = rune.id;
-    const floats = [];
-    state.teams.forEach((team, t) => {
-      const gain = alive(team).length + (rune.id === 'mana' ? 2 : 0);
-      team.mana = Math.min(D.MAX_MANA, team.mana + gain);
-      team.heroes.forEach((h, i) => {
-        if (!h.alive) return;
-        if (rune.id === 'vida') {
-          const v = Math.min(10, h.maxHp - h.hp);
-          h.hp += v;
-          if (v) floats.push({ t, i, text: '+' + v, kind: 'heal' });
-        } else if (rune.id === 'escudo') {
-          h.shield += 10;
-          h.shieldTurns = Math.max(h.shieldTurns, 2);
-          floats.push({ t, i, text: '🔰+10', kind: 'shield' });
-        } else if (rune.id === 'prisa') {
-          h.cds = h.cds.map((c) => Math.max(0, c - 1));
-        }
-      });
-    });
-    push(state, steps, `Turno ${state.turn} — ${rune.icon} ${rune.name}: ${rune.desc}`, floats);
+    state.runeOwner = null;
+    state.teams.forEach((team) => { team.mana = Math.min(D.MAX_MANA, team.mana + alive(team).length); });
+    push(state, steps, `Turno ${state.turn} — aparece la ${rune.icon} ${rune.name}.`, []);
   }
 
+  // La runa es de quien la agarra primero. Agarrarla ocupa la acción del héroe.
+  const RUNE_SKILL = (state) => {
+    const r = D.RUNES.find((x) => x.id === state.rune);
+    return { name: 'Agarrar la runa', icon: r.icon, cost: 0, cd: 0, target: 'self', desc: r.desc, fx: [], rune: true };
+  };
+  const skillOf = (state, h, k) => (k === 'rune' ? RUNE_SKILL(state) : def(h).skills[k]);
+
+  function grabRune(state, t, i, steps) {
+    const team = state.teams[t], h = team.heroes[i], name = tag(t, def(h).name);
+    const rune = D.RUNES.find((x) => x.id === state.rune);
+    if (state.runeOwner !== null) {
+      push(state, steps, `${name} va por la runa, pero ya se la llevaron.`, [{ t, i, text: 'Tarde', kind: 'miss' }], { t, i });
+      return;
+    }
+    state.runeOwner = t;
+    const floats = [];
+    if (rune.id === 'poder') {
+      h.status.buff = Math.max(h.status.buff, 3);
+      floats.push({ t, i, text: '🔋 +50%', kind: 'status' });
+    } else if (rune.id === 'mana') {
+      team.mana = Math.min(D.MAX_MANA, team.mana + 3);
+      floats.push({ t, i, text: '🔷+3', kind: 'mana' });
+    } else if (rune.id === 'vida') {
+      team.heroes.forEach((x, k) => heal(x, t, k, 12, floats));
+    } else if (rune.id === 'escudo') {
+      team.heroes.forEach((x, k) => {
+        if (!x.alive) return;
+        x.shield += 14;
+        x.shieldTurns = Math.max(x.shieldTurns, 2);
+        floats.push({ t, i: k, text: '🛡️+14', kind: 'shield' });
+      });
+    } else if (rune.id === 'prisa') {
+      team.heroes.forEach((x, k) => {
+        if (!x.alive || !x.cds.some((c) => c > 0)) return;
+        x.cds = x.cds.map(() => 0);
+        floats.push({ t, i: k, text: '⏩ Listo', kind: 'status' });
+      });
+    }
+    push(state, steps, `${rune.icon} ${name} agarra la ${rune.name}.`, floats, { t, i });
+  }
+
+  const passive = (h, type) => { const p = def(h).passive; return p && p.t === type ? p : null; };
+  let cur = null; // partida que se está resolviendo: la necesitan las pasivas que saltan al caer
+
   function kill(h, t, i, floats) {
+    if (passive(h, 'cheatDeath') && !h.cheated) {
+      h.cheated = true;
+      h.hp = 1;
+      floats.push({ t, i, text: '🐾 ' + def(h).passive.name, kind: 'status' });
+      return;
+    }
     h.alive = false;
     h.hp = 0;
     h.shield = 0;
     h.status = blankStatus();
     h.charging = null;
     floats.push({ t, i, text: 'K.O.', kind: 'ko' });
+    const blast = passive(h, 'deathBlast'), gift = passive(h, 'deathMana');
+    if (gift && cur) {
+      cur.teams[t].mana = Math.min(D.MAX_MANA, cur.teams[t].mana + gift.v);
+      floats.push({ t, i, text: '🔷+' + gift.v, kind: 'mana' });
+    }
+    if (blast && cur) {
+      cur.teams[1 - t].heroes.forEach((x, k) => {
+        if (!x.alive) return;
+        const abs = Math.min(x.shield, blast.v);
+        x.shield -= abs;
+        x.hp -= blast.v - abs;
+        floats.push({ t: 1 - t, i: k, text: '-' + blast.v + ' 🔥', kind: 'dmg' });
+        if (x.hp <= 0) kill(x, 1 - t, k, floats);
+      });
+    }
   }
 
   // Devuelve el daño que llegó a la vida.
@@ -82,9 +131,12 @@
     let mult = 1;
     if (src && src.status.buff > 0) mult *= 1.5;
     if (src && src.status.weaken > 0) mult *= 0.5;
-    if (state.rune === 'poder') mult *= 1.25;
     if (tgt.status.curse > 0) mult *= 1.5;
-    const amt = Math.round(base * mult);
+    const hunter = src && passive(src, 'hunter');
+    if (hunter && tgt.hp <= tgt.maxHp / 2) mult *= 1 + hunter.v / 100;
+    let amt = Math.round(base * mult);
+    const armor = passive(tgt, 'armor');
+    if (armor && amt > 0) amt = Math.max(1, amt - armor.v);
     if (tgt.status.invul) {
       floats.push({ t, i, text: 'Esquiva', kind: 'miss' });
       return 0;
@@ -94,14 +146,15 @@
     const rest = amt - absorbed;
     tgt.hp -= rest;
     floats.push({ t, i, text: '-' + amt + (absorbed ? ' 🛡️' : ''), kind: 'dmg' });
-    const back = tgt.status.reflect && srcRef && src.alive ? Math.round((amt * tgt.status.reflect) / 100) : 0;
+    const thorns = passive(tgt, 'thorns');
+    const back = srcRef && src.alive && src !== tgt ? (tgt.status.reflect ? Math.round((amt * tgt.status.reflect) / 100) : 0) + (thorns ? thorns.v : 0) : 0;
     if (tgt.hp <= 0) kill(tgt, t, i, floats);
     if (back > 0) {
       // Espinas: devuelve parte del daño. Pasa por el escudo y no se vuelve a devolver.
       const abs2 = Math.min(src.shield, back);
       src.shield -= abs2;
       src.hp -= back - abs2;
-      floats.push({ t: srcRef.t, i: srcRef.i, text: '-' + back + ' 🌵', kind: 'dmg' });
+      floats.push({ t: srcRef.t, i: srcRef.i, text: '-' + back + (thorns ? ' ⚡' : ' 🌵'), kind: 'dmg' });
       if (src.hp <= 0) kill(src, srcRef.t, srcRef.i, floats);
     }
     return rest;
@@ -352,6 +405,7 @@
   function canUse(state, t, i, s, mana) {
     const h = state.teams[t].heroes[i];
     if (!h || !h.alive || h.status.stun || h.charging) return false;
+    if (s === 'rune') return state.runeOwner === null;
     const sk = def(h).skills[s];
     if (sk && sk.target === 'fallen' && !state.teams[t].heroes.some((x) => !x.alive)) return false;
     if (s > 0 && h.status.silence > 0) return false; // silenciado: solo el primer poder
@@ -361,6 +415,7 @@
   // plans[t] = [{ hero, skill, target: { idx } }]
   function resolve(state, plans, rng) {
     rng = rng || Math.random;
+    cur = state;
     const steps = [];
     const slots = [];
 
@@ -369,7 +424,7 @@
       const byHero = {};
       for (const a of plans[t] || []) {
         if (byHero[a.hero] || !canUse(state, t, a.hero, a.skill, mana)) continue;
-        mana -= def(team.heroes[a.hero]).skills[a.skill].cost;
+        mana -= skillOf(state, team.heroes[a.hero], a.skill).cost;
         byHero[a.hero] = a;
       }
       team.mana = mana;
@@ -377,7 +432,7 @@
         if (!h.alive) return;
         // Quien está cargando suelta su poder este turno, sin elegir ni pagar de nuevo.
         const a = h.charging ? { hero: i, skill: h.charging.skill, target: h.charging.target, release: true } : byHero[i] || null;
-        slots.push({ t, i, a, prio: a ? def(h).skills[a.skill].prio || 0 : 0, speed: def(h).speed, r: rng() });
+        slots.push({ t, i, a, prio: a ? skillOf(state, h, a.skill).prio || 0 : 0, speed: def(h).speed, r: rng() });
       });
     });
 
@@ -403,6 +458,7 @@
         continue;
       }
       h.charging = null;
+      if (s.a.skill === 'rune') { grabRune(state, s.t, s.i, steps); continue; }
       cast(state, s.t, s.i, s.a.skill, s.a.target, rng, steps, !!s.a.release);
       checkWinner(state);
     }
@@ -438,6 +494,26 @@
           h.cds = h.cds.map((c) => Math.max(0, c - 1));
         })
       );
+      // Pasivas que actúan al cerrar el turno.
+      state.teams.forEach((team, t) =>
+        team.heroes.forEach((h, i) => {
+          if (!h.alive) return;
+          const p = def(h).passive;
+          if (!p) return;
+          if (p.t === 'regenSelf') heal(h, t, i, p.v, floats);
+          if (p.t === 'nurse') {
+            const k = team.heroes.map((x, n) => n).filter((n) => team.heroes[n].alive && team.heroes[n].hp < team.heroes[n].maxHp)
+              .sort((a, b) => team.heroes[a].hp / team.heroes[a].maxHp - team.heroes[b].hp / team.heroes[b].maxHp)[0];
+            if (k !== undefined) heal(team.heroes[k], t, k, p.v, floats);
+          }
+          if (p.t === 'battery' && team.mana > 0) {
+            const v = Math.min(p.max || 99, p.v * team.mana);
+            h.shield += v;
+            h.shieldTurns = Math.max(h.shieldTurns, 2);
+            floats.push({ t, i, text: '🔋🛡️+' + v, kind: 'shield' });
+          }
+        })
+      );
       if (floats.length) push(state, steps, state.turn >= D.FATIGUE_FROM ? '🔥 La arena se cierra y quema a todos.' : 'Efectos de fin de turno.', floats);
       checkWinner(state);
     }
@@ -447,7 +523,7 @@
     return steps;
   }
 
-  const ENGINE = { newGame, resolve, canUse, def, alive, dmgBase };
+  const ENGINE = { newGame, resolve, canUse, def, alive, dmgBase, skillOf };
   if (typeof module !== 'undefined') module.exports = ENGINE;
   else root.ENGINE = ENGINE;
 })(this);

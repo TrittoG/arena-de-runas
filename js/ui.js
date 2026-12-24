@@ -39,6 +39,93 @@
 
   // ---------- Menú ----------
   let howOpen = false;
+  let level = store.get('level', 'normal');
+  if (!AI.LEVELS.some((l) => l.id === level)) level = 'normal';
+
+  // ---------- Cuenta y estadísticas (se guardan en este navegador) ----------
+  const blankStats = () => ({ bot: { facil: [0, 0, 0], normal: [0, 0, 0], dificil: [0, 0, 0] }, online: [0, 0, 0], heroes: {}, streak: 0, best: 0 });
+  let profile = store.get('profile', null);
+  let stats = Object.assign(blankStats(), store.get('stats', {}));
+  let recorded = false;
+  // Anota el resultado de la partida que acaba de terminar: [ganadas, perdidas, empatadas].
+  function recordGame() {
+    if (recorded || !profile || state.winner === null) return;
+    recorded = true;
+    const k = state.winner === 'draw' ? 2 : state.winner === me ? 0 : 1;
+    (net ? stats.online : stats.bot[level])[k]++;
+    for (const h of state.teams[me].heroes) {
+      const e = stats.heroes[h.id] || (stats.heroes[h.id] = [0, 0]);
+      e[0]++;
+      if (k === 0) e[1]++;
+    }
+    stats.streak = k === 0 ? stats.streak + 1 : 0;
+    stats.best = Math.max(stats.best, stats.streak);
+    store.set('stats', stats);
+  }
+  const pct = (w, n) => (n ? Math.round((100 * w) / n) + '%' : '—');
+  let profileMsg = '';
+  function renderProfile() {
+    screen = 'profile';
+    app.className = 'screen-profile';
+    const row = (name, r) => `<tr><td>${name}</td><td>${r[0] + r[1] + r[2]}</td><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${pct(r[0], r[0] + r[1] + r[2])}</td></tr>`;
+    const all = [...Object.values(stats.bot), stats.online].reduce((a, r) => [a[0] + r[0], a[1] + r[1], a[2] + r[2]], [0, 0, 0]);
+    const heroes = Object.entries(stats.heroes).filter(([id]) => D.BY_ID[id]).sort((a, b) => b[1][0] - a[1][0]);
+    app.innerHTML = `
+      <header class="bar"><button class="btn small ghost" id="back">← Menú</button><h2>${profile ? esc(profile.name) : 'Crear cuenta'}</h2></header>
+      <div class="profile">
+        ${profile ? `
+        <section class="panel">
+          <div class="bigstats">
+            <div><b>${all[0] + all[1] + all[2]}</b><span>partidas</span></div>
+            <div><b>${pct(all[0], all[0] + all[1] + all[2])}</b><span>ganadas</span></div>
+            <div><b>${stats.streak}</b><span>racha actual</span></div>
+            <div><b>${stats.best}</b><span>mejor racha</span></div>
+          </div>
+          <table class="stats"><thead><tr><th>Contra</th><th>Jugadas</th><th>Ganadas</th><th>Perdidas</th><th>Empates</th><th>%</th></tr></thead><tbody>
+            ${AI.LEVELS.map((l) => row('Bot ' + l.name.toLowerCase(), stats.bot[l.id])).join('')}
+            ${row('Amigos online', stats.online)}
+          </tbody></table>
+        </section>
+        <section class="panel">
+          <h3>Tus personajes</h3>
+          ${heroes.length ? `<div class="herostats">${heroes.map(([id, e]) => `<div class="herostat">${portrait(id)}<div><b>${esc(D.BY_ID[id].name)}</b><span>${e[0]} partidas · gana ${pct(e[1], e[0])}</span></div></div>`).join('')}</div>` : '<p>Todavía no jugaste ninguna partida con esta cuenta.</p>'}
+        </section>
+        <section class="panel">
+          <h3>Cuenta</h3>
+          <div class="link-row"><input id="pname" maxlength="16" value="${esc(profile.name)}" aria-label="Nombre"><button class="btn small" id="rename">Cambiar nombre</button></div>
+          <p class="fine">Cuenta creada el ${new Date(profile.created).toLocaleDateString('es-AR')}. Se guarda solo en este navegador: en otro dispositivo, o si borrás los datos del navegador, arranca de cero.</p>
+          <button class="btn small ghost" id="wipe">${profileMsg === 'wipe' ? '¿Seguro? Tocá de nuevo para borrar todo' : 'Borrar cuenta y estadísticas'}</button>
+        </section>` : `
+        <section class="panel">
+          <h3>Elegí un nombre</h3>
+          <p>Con una cuenta el juego te guarda las partidas ganadas y perdidas, contra qué nivel de bot, con qué personajes y tu mejor racha.</p>
+          <div class="link-row"><input id="pname" maxlength="16" placeholder="Tu nombre" aria-label="Nombre"><button class="btn" id="create">Crear cuenta</button></div>
+          ${profileMsg === 'name' ? '<p class="err">Escribí un nombre de al menos 2 letras.</p>' : ''}
+          <p class="fine">No pide mail ni contraseña. Se guarda solo en este navegador: en otro dispositivo arranca de cero.</p>
+        </section>`}
+      </div>`;
+    document.getElementById('back').onclick = () => { profileMsg = ''; renderMenu(); };
+    const name = () => document.getElementById('pname').value.trim().slice(0, 16);
+    const save = () => {
+      if (name().length < 2) { profileMsg = 'name'; return renderProfile(); }
+      profile = { name: name(), created: profile ? profile.created : Date.now() };
+      store.set('profile', profile);
+      profileMsg = '';
+      renderProfile();
+    };
+    if (profile) {
+      document.getElementById('rename').onclick = save;
+      document.getElementById('wipe').onclick = () => {
+        if (profileMsg !== 'wipe') { profileMsg = 'wipe'; return renderProfile(); }
+        profile = null; stats = blankStats(); profileMsg = '';
+        try { localStorage.removeItem('arena.profile'); localStorage.removeItem('arena.stats'); } catch (e) { /* nada */ }
+        renderProfile();
+      };
+    } else {
+      document.getElementById('create').onclick = save;
+      document.getElementById('pname').onkeydown = (ev) => { if (ev.key === 'Enter') save(); };
+    }
+  }
   function renderMenu() {
     screen = 'menu';
     app.className = 'screen-menu';
@@ -51,15 +138,18 @@
           <button class="btn big" id="play">Jugar</button>
           <button class="btn" id="quick">Partida rápida</button>
           <button class="btn teal" id="online">Jugar con un amigo</button>
+          <button class="btn ghost" id="profile">${profile ? '👤 ' + esc(profile.name) : 'Crear cuenta'}</button>
           <button class="btn ghost" id="how">${howOpen ? 'Cerrar reglas' : 'Cómo se juega'}</button>
         </div>
+        <div class="levels"><span>Bot:</span>${AI.LEVELS.map((l) => `<button class="lvl ${l.id === level ? 'on' : ''}" data-l="${l.id}">${l.name}</button>`).join('')}</div>
         ${howOpen ? `<ol class="how">
           <li><b>Armá un equipo de 3.</b> El rival lo maneja la máquina, o un amigo si jugás online.</li>
           <li><b>El primer poder de cada héroe es gratis</b>; los otros cuestan maná y son los que deciden la pelea.</li>
           <li><b>Cada turno ganás maná</b>: 1 por cada héroe tuyo que siga en pie.</li>
           <li><b>Elegí un poder por héroe</b> y tocá <i>Resolver turno</i>. Las dos jugadas salen juntas.</li>
           <li><b>Primero los poderes rápidos</b>, después los héroes con más velocidad.</li>
-          <li><b>Cada turno sale una runa al azar</b> que cambia las reglas para los dos.</li>
+          <li><b>Cada turno aparece una runa.</b> Un héroe puede gastar su turno en agarrarla; si van los dos equipos, se la lleva el más rápido.</li>
+          <li><b>Algunos héroes tienen una pasiva</b> (★): un rasgo propio que funciona solo.</li>
           <li><b>Desde el turno ${D.FATIGUE_FROM} la arena se cierra</b> y quema a todos, cada vez más.</li>
         </ol>` : ''}
       </div>`;
@@ -67,6 +157,8 @@
     document.getElementById('online').onclick = () => { lobby = {}; renderLobby(); };
     document.getElementById('quick').onclick = () => { picks = shuffled(D.HEROES.map((h) => h.id)).slice(0, 3); startBattle(); };
     document.getElementById('how').onclick = () => { howOpen = !howOpen; renderMenu(); };
+    document.getElementById('profile').onclick = () => { profileMsg = ''; renderProfile(); };
+    app.querySelectorAll('.lvl').forEach((b) => (b.onclick = () => { level = b.dataset.l; store.set('level', level); renderMenu(); }));
   }
 
   // ---------- Elección de equipo ----------
@@ -89,6 +181,7 @@
       </div>
       ${f.quote ? `<p class="quote">«${esc(f.quote)}»</p>` : ''}
       ${f.bio ? `<p class="bio">${esc(f.bio)}</p>` : ''}
+      ${f.passive ? `<p class="passive"><b>Pasiva · ${esc(f.passive.name)}.</b> ${esc(f.passive.desc)}</p>` : ''}
       <ul class="moves">${f.skills.map((s) => `
         <li class="${s.ulti ? 'ulti' : ''}">
           <span class="move-ico">${icon(s)}</span>
@@ -165,6 +258,9 @@
   let state, plan, pending, busy, view, logText, infoText, acting, logEntries, token = 0;
 
   // En celular el combate cambia: se elige un héroe y sus poderes se ven grandes, con su texto.
+  // Poder número k de un héroe; 'rune' es la acción de agarrar la runa del turno.
+  const SK = (h, k) => E.skillOf(state, h, k);
+  const parseS = (v) => (v === 'rune' ? 'rune' : +v);
   const mq = window.matchMedia('(max-width: 760px)');
   const isMobile = () => mq.matches;
   let activeHero = 0;
@@ -189,10 +285,11 @@
     const h = state.teams[me].heroes[activeHero];
     if (!h) return '';
     const d = E.def(h), a = plan[activeHero];
-    const mana = state.teams[me].mana - (plannedCost() - (a ? d.skills[a.skill].cost : 0));
-    const aim = pending && pending.hero === activeHero ? d.skills[pending.skill].target : null;
+    const mana = state.teams[me].mana - (plannedCost() - (a ? SK(h, a.skill).cost : 0));
+    const aim = pending && pending.hero === activeHero ? SK(h, pending.skill).target : null;
     return `<section class="movepanel ${frozen() ? 'frozen' : ''}">
       <h4>Poderes de ${esc(d.name)}</h4>
+      ${d.passive ? `<p class="passive"><b>Pasiva · ${esc(d.passive.name)}.</b> ${esc(d.passive.desc)}</p>` : ''}
       ${aim ? `<p class="aim">👆 Tocá ${aim === 'enemy' ? 'a un enemigo' : aim === 'fallen' ? 'a un aliado caído' : 'a un aliado'}</p>` : ''}
       ${d.skills.map((sk, k) => {
         const ok = !frozen() && E.canUse(state, me, activeHero, k, mana);
@@ -203,6 +300,13 @@
           <span><b>${esc(sk.name)}</b> <i class="pill">${sk.cost ? sk.cost + ' maná' : 'gratis'}</i>${sk.charge ? ' <i class="pill red">se carga</i>' : ''}${why ? ` <i class="pill grey">${why}</i>` : ''}<small>${esc(sk.desc)}</small></span>
         </button>`;
       }).join('')}
+      ${(() => {
+        const r = SK(h, 'rune'), ok = !frozen() && E.canUse(state, me, activeHero, 'rune', 0), sel = a && a.skill === 'rune';
+        return `<button class="mv grab ${sel ? 'sel' : ''} ${ok || sel ? '' : 'off'}" data-h="${activeHero}" data-s="rune">
+          <span class="move-ico">${r.icon}</span>
+          <span><b>Agarrar la runa</b> <i class="pill">gasta el turno</i><small>${esc(r.desc)} Si un rival más rápido también va, se la lleva él.</small></span>
+        </button>`;
+      })()}
     </section>`;
   }
 
@@ -214,7 +318,7 @@
 
   // Arranca la pantalla de combate con el estado ya creado (local, o recibido del anfitrión).
   function beginBattle() {
-    plan = {}; pending = null; busy = false; acting = null; token++;
+    plan = {}; pending = null; busy = false; acting = null; token++; recorded = false;
     if (net) { net.plans = [null, null]; net.waiting = false; net.theirLocked = false; net.myPicks = null; net.theirPicks = null; }
     resetActive();
     view = { teams: state.teams, rune: state.rune, turn: state.turn };
@@ -231,7 +335,7 @@
     logEntries.push({ turn: step.turn, text: step.text, fx: step.floats.map((f) => `${heroName(f.t, f.i)} ${f.text}`) });
   }
 
-  const plannedCost = () => Object.entries(plan).reduce((sum, [i, a]) => sum + E.def(state.teams[me].heroes[i]).skills[a.skill].cost, 0);
+  const plannedCost = () => Object.entries(plan).reduce((sum, [i, a]) => sum + SK(state.teams[me].heroes[i], a.skill).cost, 0);
 
   function manaHtml(total, spent) {
     let s = '';
@@ -268,7 +372,7 @@
     const pct = Math.max(0, (100 * h.hp) / h.maxHp);
     let cls = h.alive ? '' : 'dead';
     if (pending && !frozen()) {
-      const sk = E.def(state.teams[me].heroes[pending.hero]).skills[pending.skill];
+      const sk = SK(state.teams[me].heroes[pending.hero], pending.skill);
       if (sk.target === 'enemy' && t !== me && h.alive) cls += ' targetable';
       if (sk.target === 'ally' && t === me && h.alive) cls += ' targetable ally';
       if (sk.target === 'fallen' && t === me && !h.alive) cls += ' targetable ally';
@@ -278,13 +382,16 @@
     if (t === me) {
       const a = plan[i];
       extra = `<div class="skills">${d.skills.map((s, k) => {
-        const others = plannedCost() - (a ? d.skills[a.skill].cost : 0);
+        const others = plannedCost() - (a ? SK(h, a.skill).cost : 0);
         const ok = !frozen() && E.canUse(state, me, i, k, state.teams[me].mana - others);
         const sel = (a && a.skill === k) || (pending && pending.hero === i && pending.skill === k);
         return `<button class="skill ${s.ulti ? 'ulti' : ''} ${sel ? 'sel' : ''}" data-h="${i}" data-s="${k}" ${ok || sel ? '' : 'disabled'} title="${esc(s.name)}: ${esc(s.desc)}">
           <span class="skill-ico">${icon(s)}</span><small>${s.cost}</small>${h.alive && h.cds[k] > 0 ? `<span class="cd">${h.cds[k]}</span>` : ''}</button>`;
-      }).join('')}</div>
-      <div class="choice ${a ? '' : 'none'}">${!h.alive ? 'Fuera de combate' : h.status.stun ? '💫 Aturdido: pierde el turno' : h.charging ? '⏳ Suelta ' + esc(d.skills[h.charging.skill].name) + ' este turno' : a ? '▶ ' + esc(d.skills[a.skill].name) + (a.target ? ' → ' + esc(targetName(d.skills[a.skill], a.target.idx)) : '') : h.status.silence ? '🤐 Silenciado: solo el primer poder' : 'Sin acción'}</div>`;
+      }).join('')}${(() => {
+        const r = SK(h, 'rune'), ok = !frozen() && E.canUse(state, me, i, 'rune', 0), sel = a && a.skill === 'rune';
+        return `<button class="skill grab ${sel ? 'sel' : ''}" data-h="${i}" data-s="rune" ${ok || sel ? '' : 'disabled'} title="${esc(r.desc)}">${r.icon} Agarrar la runa</button>`;
+      })()}</div>
+      <div class="choice ${a ? '' : 'none'}">${!h.alive ? 'Fuera de combate' : h.status.stun ? '💫 Aturdido: pierde el turno' : h.charging ? '⏳ Suelta ' + esc(d.skills[h.charging.skill].name) + ' este turno' : a ? '▶ ' + esc(SK(h, a.skill).name) + (a.target ? ' → ' + esc(targetName(SK(h, a.skill), a.target.idx)) : '') : h.status.silence ? '🤐 Silenciado: solo el primer poder' : 'Sin acción'}</div>`;
     }
     if (t === me && isMobile()) {
       // En celular la carta va sin botones: los poderes están en el panel de abajo.
@@ -297,6 +404,7 @@
           <div class="bar-hp ${pct <= 35 ? 'low' : ''}"><i style="width:${pct}%"></i><span>${h.hp} / ${h.maxHp}</span></div>
         </div>
       </div>
+      ${d.passive ? `<div class="passive-line" title="${esc(d.passive.desc)}">★ ${esc(d.passive.name)}</div>` : ''}
       <div class="tags">${tags(h)}</div>${extra}</div>`;
   }
 
@@ -323,10 +431,10 @@
       <header class="bar">
         <button class="btn small ghost" id="quit">✕ Salir</button>
         <span class="turn">Turno ${view.turn}</span>
-        <span class="rune">${rune.icon} <b>${rune.name}</b> ${rune.desc}</span>
+        <span class="rune">${rune.icon} <b>${rune.name}</b> ${rune.desc} Se la lleva el primero que la agarre.</span>
         <button class="btn small ghost" id="speed">Ritmo: ${SPEEDS[speed].name}</button>
       </header>
-      <div class="side-label"><span>${net ? 'Tu amigo' : 'Rival'}${net && net.theirLocked && !busy ? ' <span class="badge">ya eligió</span>' : ''}</span>${manaHtml(foe.mana, 0)}</div>
+      <div class="side-label"><span>${net ? 'Tu amigo' : 'Rival · ' + AI.LEVELS.find((l) => l.id === level).name}${net && net.theirLocked && !busy ? ' <span class="badge">ya eligió</span>' : ''}</span>${manaHtml(foe.mana, 0)}</div>
       <div class="row">${foe.heroes.map((h, i) => cardHtml(h, 1 - me, i)).join('')}</div>
       <div class="announce" id="log">${esc(loc(logText))}</div>
       <div class="row">${mine.heroes.map((h, i) => cardHtml(h, me, i)).join('')}</div>
@@ -352,20 +460,20 @@
     document.getElementById('quit').onclick = () => { token++; busy = false; leaveNet(); renderMenu(); };
 
     app.querySelectorAll('.skill').forEach((b) => {
-      const i = +b.dataset.h, k = +b.dataset.s;
-      const s = E.def(state.teams[me].heroes[i]).skills[k];
+      const i = +b.dataset.h, k = parseS(b.dataset.s);
+      const s = SK(state.teams[me].heroes[i], k);
       b.onmouseenter = () => { document.getElementById('info').innerHTML = `${icon(s)} <b>${esc(s.name)}</b> (${s.cost ? s.cost + ' de maná' : 'gratis'}${s.cd ? ', espera ' + s.cd : ''}) — ${esc(s.desc)}`; };
       b.onclick = () => clickSkill(i, k);
     });
     if (isMobile()) {
-      app.querySelectorAll('.mv').forEach((b) => (b.onclick = () => { if (!b.classList.contains('off')) clickSkill(+b.dataset.h, +b.dataset.s); }));
+      app.querySelectorAll('.mv').forEach((b) => (b.onclick = () => { if (!b.classList.contains('off')) clickSkill(+b.dataset.h, parseS(b.dataset.s)); }));
       app.querySelectorAll('.card.mine:not(.targetable)').forEach((c) => (c.onclick = () => {
         if (frozen()) return;
         activeHero = +c.dataset.i; pending = null;
         renderBattle();
       }));
       // Si hay que elegir un enemigo, sube la pantalla hasta ellos.
-      if (pending && E.def(state.teams[me].heroes[pending.hero]).skills[pending.skill].target === 'enemy') {
+      if (pending && SK(state.teams[me].heroes[pending.hero], pending.skill).target === 'enemy') {
         const top = app.querySelector('.side-label');
         if (top && top.getBoundingClientRect().top < 0) top.scrollIntoView({ block: 'start' });
       }
@@ -388,7 +496,7 @@
 
   function clickSkill(i, k) {
     if (frozen()) return;
-    const s = E.def(state.teams[me].heroes[i]).skills[k];
+    const s = SK(state.teams[me].heroes[i], k);
     // Tocar de nuevo el poder elegido lo cancela.
     if ((plan[i] && plan[i].skill === k) || (pending && pending.hero === i && pending.skill === k)) {
       delete plan[i]; pending = null;
@@ -414,7 +522,7 @@
     if (frozen() || state.winner !== null) return;
     const mine = Object.values(plan);
     pending = null;
-    if (!net) return play(E.resolve(state, [mine, AI.plan(state, 1)]));
+    if (!net) return play(E.resolve(state, [mine, AI.plan(state, 1, null, { level })]));
     // Online: el anfitrión junta las dos jugadas y resuelve; el invitado manda la suya y espera.
     net.waiting = true;
     if (net.host) {
@@ -459,6 +567,7 @@
       if (my !== token) return; // salió del combate en el medio
     }
     busy = false; acting = null;
+    recordGame();
     resetActive();
     view = { teams: state.teams, rune: state.rune, turn: state.turn };
     infoText = 'Tocá un poder de tus héroes y, si hace falta, elegí a quién va.';

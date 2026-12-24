@@ -28,7 +28,13 @@ function basico(st, t) {
   });
   return out;
 }
-const POL = { todo: (st, t) => AI.plan(st, t), basico };
+const POL = {
+  todo: (st, t) => AI.plan(st, t), basico,
+  facil: (st, t) => AI.plan(st, t, null, { level: 'facil' }),
+  normal: (st, t) => AI.plan(st, t, null, { level: 'normal' }),
+  dificil: (st, t) => AI.plan(st, t, null, { level: 'dificil' }),
+  sinRuna: (st, t) => AI.plan(st, t, null, { noRune: true }),
+};
 
 function duelo(a, b, n) {
   let wa = 0, wb = 0, dr = 0, turns = 0;
@@ -50,7 +56,9 @@ function duelo(a, b, n) {
   return per;
 }
 module.exports = { duelo, POL };
-if (require.main === module) {
+if (require.main === module && process.argv[3]) {
+  duelo(process.argv[3], process.argv[4], N);
+} else if (require.main === module) {
   const per = duelo('todo', 'basico', N);
   console.log('Con cada héroe en el equipo, cuánto gana "todo":');
   for (const id of ids) console.log(`  ${id.padEnd(8)} ${(100 * per[id][0] / per[id][1]).toFixed(1)}%`);

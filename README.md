@@ -11,7 +11,10 @@ Doble clic en `jugar.command`: levanta el juego y lo abre en el navegador. (Con 
 - **Turnos simultáneos**: elegís los poderes de tus héroes, tocás *Resolver turno* y las dos jugadas se resuelven juntas. No hay espera.
 - **Maná**: cada turno tu equipo gana 1 por héroe vivo (máximo 12). Cada héroe tiene 3 poderes y una ulti que cuesta 4 o 5.
 - **El primer poder de cada héroe es gratis y flojo**; el maná es para los demás. Repetir el primero pierde contra quien usa todo (`node test/estrategias.js`), y `node test/poderes.js` mide cuánto aporta cada poder.
-- **Runa al azar** cada turno, igual para los dos: más daño, más maná, cura, escudo o menos espera.
+- **Runa en disputa**: cada turno aparece una (poder, maná, vida, escudo o prisa). Un héroe puede gastar su acción en agarrarla; si van los dos equipos, se la lleva el más rápido y el otro pierde el turno.
+- **Pasivas**: un rasgo propio por personaje, en el campo `passive` de `heroes.json` (`name`, `desc`, `t` y a veces `v`). Tipos: `deathBlast` (daño a los enemigos al caer), `deathMana` (maná al equipo al caer), `cheatDeath` (sobrevive una vez con 1), `regenSelf` (se cura por turno), `nurse` (cura al aliado más lastimado), `thorns` (daña a quien le pega), `armor` (recibe menos por golpe), `battery` (escudo por maná sin gastar, con `max`), `hunter` (+% de daño a enemigos con media vida o menos).
+- **Bot con tres niveles** (Fácil, Normal, Difícil). Difícil prueba cada jugada en una copia del turno contra lo que supone que hará el rival; `node test/estrategias.js 600 dificil normal` los compara.
+- **Cuenta local**: nombre y estadísticas guardados en el navegador (sin servidor).
 - Actúan primero los poderes rápidos y después los héroes con más velocidad.
 - Desde el turno 8 la arena se cierra y quema a todos, para que la pelea no se alargue.
 

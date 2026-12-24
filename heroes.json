@@ -10,6 +10,7 @@
       "color": "#3a2e5c",
       "quote": "¿Olés a quemado? Fui yo.",
       "bio": "Tiene quince años, el pelo prendido fuego y cero paciencia. La echaron de tres escuelas de magia, las tres por el mismo motivo.",
+      "passive": {"name": "Brasas", "desc": "Cuando Candela cae, explota: 16 de daño a todos los enemigos.", "t": "deathBlast", "v": 16},
       "skills": [
         {"name":"Chispa","icon":"🔥","cost":0,"cd":0,"target":"enemy","desc":"Gratis. 12 de daño. +6 si el enemigo ya está quemado o envenenado.","fx":[{"t":"dmg","on":"target","v":12,"bonusIf":"dot","bonus":6}]},
         {"name":"Fogata","icon":"🌋","cost":2,"cd":2,"target":"allEnemies","desc":"8 de daño a todos los enemigos y los quema: 4 por turno durante 2 turnos.","fx":[{"t":"dmg","on":"enemies","v":8},{"t":"dot","on":"enemies","v":4,"turns":2}]},
@@ -26,6 +27,7 @@
       "color": "#f4b942",
       "quote": "Yo ya estaba acá cuando ustedes eran semilla.",
       "bio": "Trescientos años parado en el mismo lugar le dieron dos cosas: mal humor y mucha corteza. Protege a los suyos refunfuñando.",
+      "passive": {"name": "Raíces", "desc": "Al final de cada turno Don Ñire se cura 4.", "t": "regenSelf", "v": 4},
       "skills": [
         {"name":"Bastonazo","icon":"🪵","cost":0,"cd":0,"target":"enemy","desc":"Gratis. 9 de daño. Cada vez que lo usa pega 1 más.","fx":[{"t":"dmg","on":"target","v":9,"stack":1}]},
         {"name":"Corteza Espinosa","icon":"🌵","cost":1,"cd":2,"prio":2,"target":"ally","desc":"Rápido. Un aliado gana 20 de escudo y devuelve el 30% del daño directo que reciba este turno y el siguiente.","fx":[{"t":"shield","on":"target","v":20},{"t":"reflect","on":"target","v":30,"turns":2}]},
@@ -37,11 +39,12 @@
       "id": "garua",
       "name": "Garúa",
       "title": "La gata sin sombra",
-      "hp": 78,
+      "hp": 70,
       "speed": 9,
       "color": "#7e57c2",
       "quote": "No me viste. Nadie me ve.",
       "bio": "Gata callejera y ladrona de guante negro. Trabaja sola, cobra en atún y nunca falla el último zarpazo.",
+      "passive": {"name": "Siete vidas", "desc": "La primera vez que iba a caer, Garúa queda con 1 de vida.", "t": "cheatDeath"},
       "skills": [
         {"name":"Arañazo","icon":"🐾","cost":0,"cd":0,"target":"enemy","desc":"Gratis. 13 de daño. +7 si el enemigo está a media vida o menos.","fx":[{"t":"dmg","on":"target","v":13,"lowBonus":7}]},
         {"name":"Bola de Humo","icon":"💨","cost":1,"cd":2,"prio":2,"target":"self","desc":"Rápido. Garúa esquiva todo el daño directo de este turno.","fx":[{"t":"invul","on":"self"}]},
@@ -53,11 +56,12 @@
       "id": "coral",
       "name": "Abuela Coral",
       "title": "La curandera del muelle",
-      "hp": 93,
+      "hp": 88,
       "speed": 5,
       "color": "#2a9d8f",
       "quote": "Tomate un tecito y seguí peleando, mi amor.",
       "bio": "Crió a medio puerto y cura lo que venga con yuyos, agua de mar y cariño. No la hagas sacarse la chancleta.",
+      "passive": {"name": "Mano de abuela", "desc": "Al final de cada turno cura 3 al aliado más lastimado.", "t": "nurse", "v": 3},
       "skills": [
         {"name":"Chancletazo","icon":"🩴","cost":0,"cd":0,"target":"enemy","desc":"Gratis. 11 de daño y Abuela Coral se cura 6.","fx":[{"t":"dmg","on":"target","v":11},{"t":"heal","on":"self","v":6}]},
         {"name":"Tecito","icon":"🍵","cost":2,"cd":1,"target":"ally","desc":"Cura 22 a un aliado y lo regenera 8 por turno durante 2 turnos.","fx":[{"t":"heal","on":"target","v":22},{"t":"regen","on":"target","v":8,"turns":2}]},
@@ -74,6 +78,7 @@
       "color": "#5c6bc0",
       "quote": "¡No soy tierno! ¡Soy una tormenta!",
       "bio": "Es chiquito, esponjoso y está siempre enojado. Odia que le digan tierno, y cuanto más se lo dicen, más rayos tira.",
+      "passive": {"name": "Estática", "desc": "Quien le pega a Nimbo con daño directo recibe 4.", "t": "thorns", "v": 4},
       "skills": [
         {"name":"Rayito","icon":"⚡","cost":0,"cd":0,"target":"enemy","desc":"Gratis. 10 de daño y el rayo salta: 4 a cada uno de los otros enemigos.","fx":[{"t":"dmg","on":"target","v":10,"splash":4}]},
         {"name":"Susto","icon":"🌀","cost":1,"cd":3,"target":"enemy","desc":"12 de daño y aturde: el enemigo pierde su próxima acción.","fx":[{"t":"dmg","on":"target","v":12},{"t":"stun","on":"target"}]},
@@ -85,11 +90,12 @@
       "id": "osvaldo",
       "name": "Osvaldo",
       "title": "Esqueleto de oficina",
-      "hp": 103,
+      "hp": 108,
       "speed": 4,
       "color": "#b8433a",
       "quote": "Morí un lunes. Sigo trabajando.",
       "bio": "Contador en vida, nigromante por necesidad. Nadie le avisó que se había muerto, así que siguió yendo a la oficina.",
+      "passive": {"name": "Indemnización", "desc": "Cuando Osvaldo cae, tu equipo gana 4 de maná.", "t": "deathMana", "v": 4},
       "skills": [
         {"name":"Horas Extra","icon":"☕","cost":0,"cd":0,"target":"enemy","desc":"Gratis. 12 de daño y Osvaldo se cura lo que quitó.","fx":[{"t":"drain","on":"target","v":12}]},
         {"name":"Mal de Ojo","icon":"👁️","cost":2,"cd":2,"prio":1,"target":"enemy","desc":"Rápido. 8 de daño y el enemigo recibe +50% de daño este turno y el siguiente.","fx":[{"t":"dmg","on":"target","v":8},{"t":"curse","on":"target","turns":2}]},
@@ -106,6 +112,7 @@
       "color": "#6fb1d6",
       "quote": "Tranqui. Todo pasa.",
       "bio": "Nada la apura y nada la enoja. Vive al sol, comparte el mate con cualquiera y, cuando ella se calma, se calman todos, quieran o no.",
+      "passive": {"name": "Lomo ancho", "desc": "Tota recibe 3 menos de cada golpe directo.", "t": "armor", "v": 3},
       "skills": [
         {"name":"Topetazo Manso","icon":"🦫","cost":0,"cd":0,"target":"enemy","desc":"Gratis. 11 de daño y Tota gana 5 de escudo.","fx":[{"t":"dmg","on":"target","v":11},{"t":"shield","on":"self","v":5}]},
         {"name":"Mate Compartido","icon":"🧉","cost":1,"cd":2,"prio":1,"target":"ally","desc":"Rápido. Un aliado hace +50% de daño este turno y el siguiente, y se cura 14. Si Tota se lo toma ella, vale para sus próximos 2 turnos.","fx":[{"t":"buff","on":"target","turns":2},{"t":"heal","on":"target","v":14}]},
@@ -122,6 +129,7 @@
       "color": "#f28482",
       "quote": "¡No toques eso! Bueno, ya fue.",
       "bio": "Tiene once años, un galpón lleno de chatarra y ninguna noción del peligro. Sus inventos funcionan casi siempre; el problema es el casi.",
+      "passive": {"name": "Batería", "desc": "Al final del turno Lupe gana 2 de escudo por cada maná que le sobró al equipo (hasta 6).", "t": "battery", "v": 2, "max": 6},
       "skills": [
         {"name":"Tuercazo","icon":"🔩","cost":0,"cd":0,"target":"enemy","desc":"Gratis. 14 de daño a un enemigo.","fx":[{"t":"dmg","on":"target","v":14}]},
         {"name":"Imán","icon":"🧲","cost":1,"cd":2,"target":"enemy","desc":"15 de daño. Le quita 1 de maná al rival y te lo da a vos.","fx":[{"t":"dmg","on":"target","v":15},{"t":"manaSteal","v":1}]},
@@ -133,11 +141,12 @@
       "id": "rulo",
       "name": "Rulo",
       "title": "El salchicha valiente",
-      "hp": 98,
+      "hp": 104,
       "speed": 7,
       "color": "#577590",
       "quote": "¡Guau! (Traducción: voy por tus tobillos.)",
       "bio": "Mide veinte centímetros y está convencido de que es un lobo. Nunca perdió una pelea, según él. Cuanto más muerde, más fuerte muerde.",
+      "passive": {"name": "Olfato", "desc": "Rulo hace +40% de daño a los enemigos con media vida o menos.", "t": "hunter", "v": 40},
       "skills": [
         {"name":"Mordisco al Tobillo","icon":"🦴","cost":0,"cd":0,"target":"enemy","desc":"Gratis. 11 de daño. Cada vez que lo usa pega 1 más.","fx":[{"t":"dmg","on":"target","v":11,"stack":1}]},
         {"name":"Ladrido","icon":"📢","cost":2,"cd":3,"target":"enemy","desc":"8 de daño y asusta a todos los enemigos: hacen la mitad de daño este turno y el siguiente.","fx":[{"t":"dmg","on":"target","v":8},{"t":"weaken","on":"enemies","turns":2}]},
@@ -149,13 +158,13 @@
       "id": "bufo",
       "name": "Bufo",
       "title": "El sapo que se infla",
-      "hp": 120,
+      "hp": 132,
       "speed": 4,
       "color": "#6a4c93",
       "quote": "Me inflo… me inflo… ¡y suelto!",
       "bio": "Sapo de charco, gordo y tranquilo, hasta que toma aire. Tarda un turno entero en inflarse, y el que sigue parado enfrente cuando suelta, no sigue parado.",
       "skills": [
-        {"name":"Lengüetazo","icon":"👅","cost":0,"cd":0,"target":"enemy","desc":"Gratis. 13 de daño a un enemigo.","fx":[{"t":"dmg","on":"target","v":13}]},
+        {"name":"Lengüetazo","icon":"👅","cost":0,"cd":0,"target":"enemy","desc":"Gratis. 14 de daño a un enemigo.","fx":[{"t":"dmg","on":"target","v":14}]},
         {"name":"Baba Pegajosa","icon":"🫠","cost":1,"cd":2,"target":"enemy","desc":"10 de daño y deja baba: 5 por turno durante 3 turnos. Ignora escudos.","fx":[{"t":"dmg","on":"target","v":10},{"t":"dot","on":"target","v":5,"turns":3}]},
         {"name":"Inflarse","icon":"🎈","cost":2,"cd":2,"charge":true,"chargeShield":12,"target":"enemy","desc":"SE CARGA. Este turno Bufo se infla y gana 12 de escudo; el turno siguiente suelta 40 de daño al elegido y 10 a los demás. Si lo aturden antes, pierde la carga.","fx":[{"t":"dmg","on":"target","v":40,"splash":10}]},
         {"name":"Croar del Pantano","icon":"🐸","cost":5,"cd":4,"ulti":true,"charge":true,"chargeShield":20,"target":"allEnemies","desc":"ULTI. SE CARGA. Este turno toma aire y gana 20 de escudo; el turno siguiente hace 36 de daño a todos los enemigos. Si lo aturden antes, pierde la carga.","fx":[{"t":"dmg","on":"enemies","v":36}]}
@@ -165,16 +174,16 @@
       "id": "lazaro",
       "name": "Lázaro",
       "title": "El gallo madrugador",
-      "hp": 96,
+      "hp": 108,
       "speed": 6,
       "color": "#2b6f8a",
       "quote": "¡Arriba todos, que ya es de día!",
       "bio": "Canta a las cinco de la mañana desde que tiene memoria y no entiende por qué nadie se lo agradece. Para él, estar caído es solo estar dormido.",
       "skills": [
-        {"name":"Picotazo","icon":"🐔","cost":0,"cd":0,"target":"enemy","desc":"Gratis. 10 de daño y todo tu equipo gana 3 de escudo.","fx":[{"t":"dmg","on":"target","v":10},{"t":"shield","on":"allies","v":3}]},
+        {"name":"Picotazo","icon":"🐔","cost":0,"cd":0,"target":"enemy","desc":"Gratis. 11 de daño y todo tu equipo gana 3 de escudo.","fx":[{"t":"dmg","on":"target","v":11},{"t":"shield","on":"allies","v":3}]},
         {"name":"Kikirikí","icon":"📯","cost":1,"cd":3,"prio":2,"target":"allAllies","desc":"Rápido. Despabila a todo tu equipo: le quita los efectos negativos y le da 8 de escudo.","fx":[{"t":"cleanse","on":"allies"},{"t":"shield","on":"allies","v":8}]},
         {"name":"Espolón","icon":"🦶","cost":2,"cd":2,"target":"enemy","desc":"14 de daño y lo deja marcado: recibe +50% de daño este turno y el siguiente.","fx":[{"t":"dmg","on":"target","v":14},{"t":"curse","on":"target","turns":2}]},
-        {"name":"¡Arriba!","icon":"🌅","cost":5,"cd":4,"ulti":true,"target":"fallen","desc":"ULTI. Levanta a un aliado caído con 50 de vida.","fx":[{"t":"revive","v":50}]}
+        {"name":"¡Arriba!","icon":"🌅","cost":5,"cd":4,"ulti":true,"target":"fallen","desc":"ULTI. Levanta a un aliado caído con 60 de vida.","fx":[{"t":"revive","v":60}]}
       ]
     },
     {

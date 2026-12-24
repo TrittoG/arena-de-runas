@@ -3,13 +3,16 @@
   const node = typeof module !== 'undefined';
 
   // Las runas quedan en el código porque cada una tiene su regla en engine.js.
+  // Cada turno aparece una. Se la queda el primer héroe que gaste su acción en agarrarla.
   const RUNES = [
-    { id: 'poder', name: 'Runa de Poder', icon: '💥', desc: 'Todo el daño directo de este turno es +25%.' },
-    { id: 'mana', name: 'Runa de Maná', icon: '🔷', desc: 'Los dos equipos reciben +2 de maná extra.' },
-    { id: 'vida', name: 'Runa de Vida', icon: '💚', desc: 'Todos los héroes vivos se curan 10.' },
-    { id: 'prisa', name: 'Runa de Prisa', icon: '⏩', desc: 'Todas las esperas de poderes bajan 1 turno.' },
-    { id: 'escudo', name: 'Runa de Escudo', icon: '🔰', desc: 'Todos los héroes vivos ganan 10 de escudo.' },
+    { id: 'poder', name: 'Runa de Poder', icon: '💥', desc: 'Quien la agarra hace +50% de daño en sus próximos 2 turnos.' },
+    { id: 'mana', name: 'Runa de Maná', icon: '🔷', desc: 'El equipo de quien la agarra gana 3 de maná.' },
+    { id: 'vida', name: 'Runa de Vida', icon: '💚', desc: 'Cura 12 a todo el equipo de quien la agarra.' },
+    { id: 'prisa', name: 'Runa de Prisa', icon: '⏩', desc: 'Quita todas las esperas de poderes al equipo de quien la agarra.' },
+    { id: 'escudo', name: 'Runa de Escudo', icon: '🔰', desc: 'Da 14 de escudo a todo el equipo de quien la agarra.' },
   ];
+  // Pasivas: tipo -> si necesita un número "v".
+  const PASSIVES = { deathBlast: true, deathMana: true, cheatDeath: false, regenSelf: true, nurse: true, thorns: true, armor: true, battery: true, hunter: true };
 
   const TARGETS = ['enemy', 'ally', 'self', 'allEnemies', 'allAllies', 'fallen'];
   const ON = ['target', 'self', 'enemies', 'allies', 'random'];
@@ -36,6 +39,11 @@
       const w = `héroe ${n + 1} (${h.name || h.id || 'sin nombre'})`;
       if (!h.id || !/^[a-z0-9_-]+$/i.test(h.id)) fail(`${w}: "id" tiene que ser texto sin espacios.`);
       if (seen[h.id]) fail(`${w}: el id "${h.id}" está repetido.`);
+      if (h.passive) {
+        if (!(h.passive.t in PASSIVES)) fail(`${w}: la pasiva "${h.passive.t}" no existe. Valen: ${Object.keys(PASSIVES).join(', ')}.`);
+        if (!h.passive.name || !h.passive.desc) fail(`${w}: la pasiva necesita "name" y "desc".`);
+        if (PASSIVES[h.passive.t] && !isNum(h.passive.v)) fail(`${w}: la pasiva "${h.passive.t}" necesita un número en "v".`);
+      }
       seen[h.id] = true;
       if (!h.name) fail(`${w}: falta "name".`);
       if (!isNum(h.hp) || h.hp <= 0) fail(`${w}: "hp" tiene que ser un número mayor a 0.`);
