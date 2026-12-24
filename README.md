@@ -19,7 +19,8 @@ Doble clic en `jugar.command`: levanta el juego y lo abre en el navegador. (Con 
 - `js/data.js` — lee y revisa `heroes.json`; también tiene las runas.
 - `js/engine.js` — reglas del juego, sin pantalla.
 - `js/ai.js` — el rival.
-- `js/ui.js`, `style.css` — pantalla.
+- `js/ui.js`, `style.css` — pantallas (menú, elección de equipo, combate con registro plegable) y estilo.
+- `js/retratos.js` — dibujos de los personajes.
 - `test/simular.js` — `node test/simular.js 3000` juega partidas máquina contra máquina y muestra duración y porcentaje de victorias por héroe.
 
 ## Editar héroes (`heroes.json`)

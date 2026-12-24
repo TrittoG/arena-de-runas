@@ -7,7 +7,7 @@
       "title": "La pirómana del barrio",
       "hp": 85,
       "speed": 6,
-      "color": "#ff6b35",
+      "color": "#3a2e5c",
       "quote": "¿Olés a quemado? Fui yo.",
       "bio": "Tiene quince años, el pelo prendido fuego y cero paciencia. La echaron de tres escuelas de magia, las tres por el mismo motivo.",
       "skills": [
@@ -23,7 +23,7 @@
       "title": "El árbol más viejo del bosque",
       "hp": 115,
       "speed": 2,
-      "color": "#4caf50",
+      "color": "#f4b942",
       "quote": "Yo ya estaba acá cuando ustedes eran semilla.",
       "bio": "Trescientos años parado en el mismo lugar le dieron dos cosas: mal humor y mucha corteza. Protege a los suyos refunfuñando.",
       "skills": [
@@ -55,7 +55,7 @@
       "title": "La curandera del muelle",
       "hp": 95,
       "speed": 5,
-      "color": "#29b6f6",
+      "color": "#2a9d8f",
       "quote": "Tomate un tecito y seguí peleando, mi amor.",
       "bio": "Crió a medio puerto y cura lo que venga con yuyos, agua de mar y cariño. No la hagas sacarse la chancleta.",
       "skills": [
@@ -87,7 +87,7 @@
       "title": "Esqueleto de oficina",
       "hp": 110,
       "speed": 4,
-      "color": "#607d8b",
+      "color": "#b8433a",
       "quote": "Morí un lunes. Sigo trabajando.",
       "bio": "Contador en vida, nigromante por necesidad. Nadie le avisó que se había muerto, así que siguió yendo a la oficina.",
       "skills": [

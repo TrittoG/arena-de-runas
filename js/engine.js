@@ -34,8 +34,8 @@
   }
 
   const snap = (state) => JSON.parse(JSON.stringify(state.teams));
-  function push(state, steps, text, floats) {
-    steps.push({ text, floats: floats || [], snap: snap(state), rune: state.rune, turn: state.turn });
+  function push(state, steps, text, floats, src) {
+    steps.push({ text, floats: floats || [], src: src || null, snap: snap(state), rune: state.rune, turn: state.turn });
   }
 
   function startTurn(state, rng, steps) {
@@ -119,7 +119,7 @@
     if (!h.alive) return;
     const real = Math.min(v, h.maxHp - h.hp);
     h.hp += real;
-    floats.push({ t, i, text: '+' + real, kind: 'heal' });
+    if (real > 0) floats.push({ t, i, text: '+' + real, kind: 'heal' });
   }
 
   function cast(state, t, i, skillIdx, target, rng, steps) {
@@ -283,10 +283,10 @@
 
     if (h.alive) h.uses[skillIdx] = usesBefore + 1;
     const who = tgt && tgt !== h && (sk.target === 'enemy' || sk.target === 'ally') ? ` sobre ${def(tgt).name}` : '';
-    const side = t === 0 ? 'Tu' : 'El';
+    const side = t === 0 ? 'Tu ' : '';
     const side2 = t === 0 ? '' : ' rival';
     const shout = sk.ulti && d.quote ? ` «${d.quote}»` : '';
-    push(state, steps, `${sk.icon} ${side} ${d.name}${side2} usa ${sk.name}${who}.${shout}`, floats);
+    push(state, steps, `${sk.icon} ${side}${d.name}${side2} usa ${sk.name}${who}.${shout}`, floats, { t, i });
   }
 
   function checkWinner(state) {
