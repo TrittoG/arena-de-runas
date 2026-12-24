@@ -87,6 +87,13 @@
     if (h.status.invul) out.push('<span class="tag good">💨 Esquiva</span>');
     if (h.status.buff) out.push('<span class="tag good">🔋 +50%</span>');
     if (h.status.curse) out.push('<span class="tag bad">👁️ Maldito</span>');
+    if (h.status.silence) out.push('<span class="tag bad">🤐 Silenciado</span>');
+    if (h.status.weaken) out.push('<span class="tag bad">🥀 Débil</span>');
+    if (h.status.taunt) out.push('<span class="tag good">📣 Provoca</span>');
+    if (h.status.reflect) out.push(`<span class="tag good">🌵 ${h.status.reflect}%</span>`);
+    h.status.bombs.forEach((b) => out.push(`<span class="tag bad">💣 ${b.v} en ${b.turns}</span>`));
+    const regen = h.status.regens.reduce((s, x) => s + x.v, 0);
+    if (regen) out.push(`<span class="tag good">🌱 ${regen}/turno</span>`);
     const dot = h.status.dots.reduce((s, x) => s + x.v, 0);
     if (dot) out.push(`<span class="tag bad">♨️ ${dot}/turno</span>`);
     return out.join('');
@@ -111,7 +118,7 @@
         return `<button class="skill ${s.ulti ? 'ulti' : ''} ${sel ? 'sel' : ''}" data-h="${i}" data-s="${k}" ${ok || sel ? '' : 'disabled'} title="${s.name}: ${s.desc}">
           ${icon(s)}<small>${s.cost}</small>${h.alive && h.cds[k] > 0 ? `<span class="cd">${h.cds[k]}</span>` : ''}</button>`;
       }).join('')}</div>
-      <div class="choice ${a ? '' : 'none'}">${!h.alive ? '' : h.status.stun ? '💫 Aturdido: pierde el turno' : a ? '▶ ' + d.skills[a.skill].name + (a.target ? ' → ' + targetName(d.skills[a.skill], a.target.idx) : '') : 'Sin acción'}</div>`;
+      <div class="choice ${a ? '' : 'none'}">${!h.alive ? '' : h.status.stun ? '💫 Aturdido: pierde el turno' : h.status.silence && !a ? '🤐 Silenciado: solo el primer poder' : a ? '▶ ' + d.skills[a.skill].name + (a.target ? ' → ' + targetName(d.skills[a.skill], a.target.idx) : '') : 'Sin acción'}</div>`;
     }
     return `<div class="card ${h.alive ? '' : 'dead'} ${targetable}" id="card-${t}-${i}" data-t="${t}" data-i="${i}">
       <div class="card-head">${portrait(h.id)}

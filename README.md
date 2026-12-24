@@ -55,7 +55,7 @@ Cada efecto tiene `t` (tipo) y `on` (sobre quién: `target`, `self`, `enemies`, 
 
 | `t` | Hace | Números |
 |---|---|---|
-| `dmg` | Daño directo. `lowBonus` opcional: daño extra si el objetivo está a media vida o menos. | `v` |
+| `dmg` | Daño directo. Admite los extras de la tabla de abajo. | `v` |
 | `drain` | Daño, y quien lo usa se cura lo que quitó. | `v` |
 | `heal` | Cura. | `v` |
 | `shield` | Escudo por 2 turnos. | `v` |
@@ -67,5 +67,26 @@ Cada efecto tiene `t` (tipo) y `on` (sobre quién: `target`, `self`, `enemies`, 
 | `cleanse` | Quita daño por turno, maldición y aturdimiento. | — |
 | `manaSteal` | Le quita maná al rival y te lo da (sin `on`). | `v` |
 | `manaOnKill` | Devuelve maná si el poder mató a alguien (sin `on`). | `v` |
+| `silence` | El objetivo solo puede usar su primer poder. | `turns` |
+| `weaken` | El objetivo hace la mitad de daño. | `turns` |
+| `taunt` | Este turno los poderes enemigos de un solo objetivo van a este héroe. | — |
+| `reflect` | Devuelve un porcentaje (`v`) del daño directo recibido. | `v`, `turns` |
+| `bomb` | Explota después de `turns` turnos. Ignora escudos. | `v`, `turns` |
+| `regen` | Cura por turno. | `v`, `turns` |
+| `manaBurn` | Quema hasta `v` de maná del rival y hace `dmgPer` de daño por cada uno. | `v`, `dmgPer` |
+| `hpCost` | Quien lo usa paga vida (nunca lo mata; sin `on`). | `v` |
+
+Extras opcionales de `dmg` (y `drain`, salvo los dos últimos):
+
+| Extra | Hace |
+|---|---|
+| `lowBonus` | Daño extra si el objetivo está a media vida o menos. |
+| `perMissing` | Suma ese porcentaje de la vida que le falta al objetivo. |
+| `bonusIf` + `bonus` | Daño extra si el objetivo tiene ese estado: `dot`, `stun`, `curse`, `silence` o `weaken`. |
+| `stack` | Daño extra por cada vez que el héroe ya usó ese poder. |
+| `splash` | Daño a los demás enemigos. |
+| `executeBelow` | Si el objetivo queda con ese porcentaje de vida o menos, muere. |
+
+Los efectos con `turns` cuentan el turno en que se aplican: `turns: 2` es este turno y el siguiente.
 
 Después de cambiar números conviene correr `node test/simular.js 3000` para ver cómo quedó el balance.

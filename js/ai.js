@@ -4,11 +4,24 @@
   const D = node ? require('./data.js') : root.DATA;
   const E = node ? require('./engine.js') : root.ENGINE;
 
-  function scoreFx(state, fx, src, x, isEnemy) {
+  function scoreFx(state, fx, src, x, skillIdx, others) {
     switch (fx.t) {
+      case 'manaBurn': {
+        const burned = Math.min(fx.v, state.teams.find((tm) => tm.heroes.includes(x)).mana);
+        return burned * (5 + fx.dmgPer);
+      }
+      case 'silence': return x.status.silence ? 0 : 15;
+      case 'weaken': return x.status.weaken ? 0 : 13;
+      case 'taunt': return x.hp + x.shield > x.maxHp * 0.5 ? 12 : 0;
+      case 'reflect': return 9;
+      case 'bomb': return fx.v * 0.75;
+      case 'regen': return Math.min(fx.v * fx.turns, x.maxHp - x.hp + fx.v) * 0.7;
       case 'dmg':
       case 'drain': {
-        let v = fx.v + (fx.lowBonus && x.hp <= x.maxHp / 2 ? fx.lowBonus : 0);
+        let v = E.dmgBase(fx, src, x, skillIdx);
+        if (fx.executeBelow && x.hp + x.shield - v <= (x.maxHp * fx.executeBelow) / 100) v = x.hp + x.shield;
+        if (fx.splash) v += fx.splash * others;
+        if (src.status.weaken > 0) v *= 0.5;
         if (src.status.buff > 0) v *= 1.5;
         if (state.rune === 'poder') v *= 1.25;
         if (x.status.curse > 0) v *= 1.5;
@@ -29,19 +42,21 @@
     }
   }
 
-  function scoreSkill(state, t, i, sk, targetIdx) {
+  function scoreSkill(state, t, i, sk, targetIdx, skillIdx) {
     const me = state.teams[t], foe = state.teams[1 - t];
     const src = me.heroes[i];
     let total = 0;
     for (const fx of sk.fx) {
       if (fx.t === 'manaSteal') { total += foe.mana > 0 ? 10 : 0; continue; }
       if (fx.t === 'manaOnKill') continue;
+      if (fx.t === 'hpCost') { total -= src.hp > fx.v * 2 ? fx.v * 0.4 : 30; continue; }
       let list = [];
       if (fx.on === 'target') list = [sk.target === 'enemy' ? foe.heroes[targetIdx] : me.heroes[targetIdx]];
       else if (fx.on === 'self') list = [src];
       else if (fx.on === 'enemies') list = foe.heroes;
       else if (fx.on === 'allies') list = me.heroes;
-      for (const x of list) if (x && x.alive) total += scoreFx(state, fx, src, x);
+      const others = foe.heroes.filter((x) => x.alive).length - 1;
+      for (const x of list) if (x && x.alive) total += scoreFx(state, fx, src, x, skillIdx, others);
     }
     return total - sk.cost * 4;
   }
@@ -63,7 +78,7 @@
         if (sk.target === 'enemy') targets = foe.heroes.map((h, k) => k).filter((k) => foe.heroes[k].alive);
         if (sk.target === 'ally') targets = me.heroes.map((h, k) => k).filter((k) => me.heroes[k].alive);
         for (const k of targets) {
-          const score = scoreSkill(state, t, i, sk, k === null ? i : k) + rng() * 8;
+          const score = scoreSkill(state, t, i, sk, k === null ? i : k, s) + rng() * 8;
           if (score > best.score) best = { score, action: { hero: i, skill: s, target: k === null ? null : { idx: k } } };
         }
       });

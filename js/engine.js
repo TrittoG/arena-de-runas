@@ -6,12 +6,18 @@
   const def = (h) => D.BY_ID[h.id];
   const alive = (team) => team.heroes.filter((h) => h.alive);
 
+  const blankStatus = () => ({
+    stun: false, invul: false, taunt: false, dots: [], bombs: [], regens: [],
+    buff: 0, curse: 0, silence: 0, weaken: 0, reflect: 0, reflectTurns: 0,
+  });
+
   function newHero(id) {
     const d = D.BY_ID[id];
     return {
       id, hp: d.hp, maxHp: d.hp, shield: 0, shieldTurns: 0, alive: true,
       cds: d.skills.map(() => 0),
-      status: { stun: false, invul: false, dots: [], buff: 0, curse: 0 },
+      uses: d.skills.map(() => 0),
+      status: blankStatus(),
     };
   }
 
@@ -62,15 +68,16 @@
     h.alive = false;
     h.hp = 0;
     h.shield = 0;
-    h.status = { stun: false, invul: false, dots: [], buff: 0, curse: 0 };
+    h.status = blankStatus();
     floats.push({ t, i, text: 'K.O.', kind: 'ko' });
   }
 
   // Devuelve el daño que llegó a la vida.
-  function damage(state, src, tgt, t, i, base, floats) {
+  function damage(state, src, tgt, t, i, base, floats, srcRef) {
     if (!tgt.alive) return 0;
     let mult = 1;
     if (src && src.status.buff > 0) mult *= 1.5;
+    if (src && src.status.weaken > 0) mult *= 0.5;
     if (state.rune === 'poder') mult *= 1.25;
     if (tgt.status.curse > 0) mult *= 1.5;
     const amt = Math.round(base * mult);
@@ -83,8 +90,29 @@
     const rest = amt - absorbed;
     tgt.hp -= rest;
     floats.push({ t, i, text: '-' + amt + (absorbed ? ' 🛡️' : ''), kind: 'dmg' });
+    const back = tgt.status.reflect && srcRef && src.alive ? Math.round((amt * tgt.status.reflect) / 100) : 0;
     if (tgt.hp <= 0) kill(tgt, t, i, floats);
+    if (back > 0) {
+      // Espinas: devuelve parte del daño. Pasa por el escudo y no se vuelve a devolver.
+      const abs2 = Math.min(src.shield, back);
+      src.shield -= abs2;
+      src.hp -= back - abs2;
+      floats.push({ t: srcRef.t, i: srcRef.i, text: '-' + back + ' 🌵', kind: 'dmg' });
+      if (src.hp <= 0) kill(src, srcRef.t, srcRef.i, floats);
+    }
     return rest;
+  }
+
+  const hasStatus = (x, name) => (name === 'dot' ? x.status.dots.length > 0 : !!x.status[name]);
+
+  // Daño base de un efecto antes de multiplicadores (lo usa también el rival para decidir).
+  function dmgBase(fx, src, x, skillIdx) {
+    let v = fx.v;
+    if (fx.lowBonus && x.hp <= x.maxHp / 2) v += fx.lowBonus;
+    if (fx.perMissing) v += ((x.maxHp - x.hp) * fx.perMissing) / 100;
+    if (fx.bonusIf && hasStatus(x, fx.bonusIf)) v += fx.bonus || 0;
+    if (fx.stack) v += fx.stack * (src.uses[skillIdx] || 0);
+    return Math.round(v);
   }
 
   function heal(h, t, i, v, floats) {
@@ -111,6 +139,9 @@
         ti = opts[Math.floor(rng() * opts.length)];
         tgt = foe.heroes[ti];
       }
+      // Provocación: los poderes de un solo objetivo van al que provoca.
+      const taunter = foe.heroes.findIndex((x) => x.alive && x.status.taunt);
+      if (taunter >= 0) { ti = taunter; tgt = foe.heroes[ti]; }
     } else if (sk.target === 'ally') {
       ti = target ? target.idx : i;
       tgt = me.heroes[ti];
@@ -125,6 +156,7 @@
 
     h.cds[skillIdx] = sk.cd + 1; // baja 1 al final de este mismo turno
     const floats = [];
+    const usesBefore = h.uses[skillIdx];
     let killed = false;
 
     for (const fx of sk.fx) {
@@ -142,6 +174,12 @@
         if (v) floats.push({ t, i, text: '🔮+' + v, kind: 'mana' });
         continue;
       }
+      if (fx.t === 'hpCost') {
+        const v = Math.min(fx.v, h.hp - 1);
+        h.hp -= v;
+        if (v) floats.push({ t, i, text: '-' + v + ' 🩸', kind: 'dmg' });
+        continue;
+      }
       if (fx.t === 'manaOnKill') {
         if (killed) {
           me.mana = Math.min(D.MAX_MANA, me.mana + fx.v);
@@ -153,13 +191,28 @@
       for (const [x, xt, xi] of list) {
         switch (fx.t) {
           case 'dmg': {
-            const bonus = fx.lowBonus && x.hp <= x.maxHp / 2 ? fx.lowBonus : 0;
-            damage(state, h, x, xt, xi, fx.v + bonus, floats);
+            damage(state, h, x, xt, xi, dmgBase(fx, h, x, skillIdx), floats, { t, i });
+            if (x.alive && fx.executeBelow && x.hp <= (x.maxHp * fx.executeBelow) / 100 && !x.status.invul) {
+              floats.push({ t: xt, i: xi, text: 'Rematado', kind: 'status' });
+              kill(x, xt, xi, floats);
+            }
+            if (fx.splash) {
+              state.teams[xt].heroes.forEach((o, oi) => { if (o !== x) damage(state, h, o, xt, oi, fx.splash, floats, { t, i }); });
+            }
+            if (!x.alive) killed = true;
+            break;
+          }
+          case 'manaBurn': {
+            const owner = state.teams[xt];
+            const burned = Math.min(fx.v, owner.mana);
+            owner.mana -= burned;
+            floats.push({ t: xt, i: xi, text: '🔷-' + burned, kind: 'mana' });
+            if (burned) damage(state, h, x, xt, xi, burned * fx.dmgPer, floats, { t, i });
             if (!x.alive) killed = true;
             break;
           }
           case 'drain': {
-            const got = damage(state, h, x, xt, xi, fx.v, floats);
+            const got = damage(state, h, x, xt, xi, dmgBase(fx, h, x, skillIdx), floats, { t, i });
             if (!x.alive) killed = true;
             if (got > 0) heal(h, t, i, got, floats);
             break;
@@ -190,9 +243,37 @@
             x.status.curse = Math.max(x.status.curse, fx.turns);
             floats.push({ t: xt, i: xi, text: 'Maldito', kind: 'status' });
             break;
+          case 'silence':
+            x.status.silence = Math.max(x.status.silence, fx.turns);
+            floats.push({ t: xt, i: xi, text: 'Silenciado', kind: 'status' });
+            break;
+          case 'weaken':
+            x.status.weaken = Math.max(x.status.weaken, fx.turns);
+            floats.push({ t: xt, i: xi, text: 'Debilitado', kind: 'status' });
+            break;
+          case 'taunt':
+            x.status.taunt = true;
+            floats.push({ t: xt, i: xi, text: '¡Vengan!', kind: 'status' });
+            break;
+          case 'reflect':
+            x.status.reflect = fx.v;
+            x.status.reflectTurns = fx.turns;
+            floats.push({ t: xt, i: xi, text: '🌵 Espinas', kind: 'status' });
+            break;
+          case 'bomb':
+            x.status.bombs.push({ v: fx.v, turns: fx.turns });
+            floats.push({ t: xt, i: xi, text: '💣 ' + fx.turns, kind: 'status' });
+            break;
+          case 'regen':
+            x.status.regens.push({ v: fx.v, turns: fx.turns });
+            floats.push({ t: xt, i: xi, text: '🌱 Regenera', kind: 'status' });
+            break;
           case 'cleanse':
             x.status.dots = [];
+            x.status.bombs = [];
             x.status.curse = 0;
+            x.status.silence = 0;
+            x.status.weaken = 0;
             x.status.stun = false;
             floats.push({ t: xt, i: xi, text: 'Purificado', kind: 'status' });
             break;
@@ -200,6 +281,7 @@
       }
     }
 
+    if (h.alive) h.uses[skillIdx] = usesBefore + 1;
     const who = tgt && tgt !== h && (sk.target === 'enemy' || sk.target === 'ally') ? ` sobre ${def(tgt).name}` : '';
     const side = t === 0 ? 'Tu' : 'El';
     const side2 = t === 0 ? '' : ' rival';
@@ -219,6 +301,7 @@
     const h = state.teams[t].heroes[i];
     if (!h || !h.alive || h.status.stun) return false;
     const sk = def(h).skills[s];
+    if (s > 0 && h.status.silence > 0) return false; // silenciado: solo el primer poder
     return !!sk && h.cds[s] === 0 && sk.cost <= mana;
   }
 
@@ -256,6 +339,12 @@
         continue;
       }
       if (!s.a) continue;
+      if (s.a.skill > 0 && h.status.silence > 0) {
+        const sk = def(h).skills[s.a.skill];
+        state.teams[s.t].mana = Math.min(D.MAX_MANA, state.teams[s.t].mana + sk.cost);
+        push(state, steps, `🤐 ${def(h).name}${s.t ? ' rival' : ''} está silenciado y no puede usar ${sk.name}.`, []);
+        continue;
+      }
       cast(state, s.t, s.i, s.a.skill, s.a.target, rng, steps);
       checkWinner(state);
     }
@@ -268,22 +357,30 @@
           if (!h.alive) return;
           // Desde el turno FATIGUE_FROM la arena se cierra y quema a todos cada vez más.
           const fatigue = Math.max(0, state.turn - D.FATIGUE_FROM + 1) * D.FATIGUE_STEP;
-          const total = h.status.dots.reduce((sum, x) => sum + x.v, 0) + fatigue;
+          h.status.bombs.forEach((x) => x.turns--);
+          const boom = h.status.bombs.filter((x) => x.turns <= 0).reduce((sum, x) => sum + x.v, 0);
+          h.status.bombs = h.status.bombs.filter((x) => x.turns > 0);
+          const total = h.status.dots.reduce((sum, x) => sum + x.v, 0) + fatigue + boom;
           if (total) {
             h.hp -= total;
-            floats.push({ t, i, text: '-' + total + (fatigue ? ' 🔥' : ' ♨️'), kind: 'dmg' });
+            floats.push({ t, i, text: '-' + total + (boom ? ' 💥' : fatigue ? ' 🔥' : ' ♨️'), kind: 'dmg' });
             if (h.hp <= 0) return kill(h, t, i, floats);
           }
-          h.status.dots.forEach((x) => x.turns--);
-          h.status.dots = h.status.dots.filter((x) => x.turns > 0);
+          const regen = h.status.regens.reduce((sum, x) => sum + x.v, 0);
+          if (regen) heal(h, t, i, regen, floats);
+          for (const key of ['dots', 'regens']) {
+            h.status[key].forEach((x) => x.turns--);
+            h.status[key] = h.status[key].filter((x) => x.turns > 0);
+          }
           h.status.invul = false;
-          if (h.status.buff > 0) h.status.buff--;
-          if (h.status.curse > 0) h.status.curse--;
+          h.status.taunt = false;
+          for (const key of ['buff', 'curse', 'silence', 'weaken']) if (h.status[key] > 0) h.status[key]--;
+          if (h.status.reflectTurns > 0 && --h.status.reflectTurns === 0) h.status.reflect = 0;
           if (h.shieldTurns > 0 && --h.shieldTurns === 0) h.shield = 0;
           h.cds = h.cds.map((c) => Math.max(0, c - 1));
         })
       );
-      if (floats.length) push(state, steps, state.turn >= D.FATIGUE_FROM ? '🔥 La arena se cierra y quema a todos.' : 'Quemaduras y venenos hacen efecto.', floats);
+      if (floats.length) push(state, steps, state.turn >= D.FATIGUE_FROM ? '🔥 La arena se cierra y quema a todos.' : 'Efectos de fin de turno.', floats);
       checkWinner(state);
     }
 
@@ -292,7 +389,7 @@
     return steps;
   }
 
-  const ENGINE = { newGame, resolve, canUse, def, alive };
+  const ENGINE = { newGame, resolve, canUse, def, alive, dmgBase };
   if (typeof module !== 'undefined') module.exports = ENGINE;
   else root.ENGINE = ENGINE;
 })(this);
